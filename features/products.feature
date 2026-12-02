@@ -23,51 +23,51 @@ Feature: POSO Products Management
     When I select Add Product
 
     And I enter the following mandatory product details
-      | field             | value                        |
-      | productName       | POSO Automation Health       |
-      | abbreviation      | PAH                          |
-      | insuranceCompany  | Afritec Life Insurance       |
-      | productCategory   | Personal Lines               |
-      | Product Group     | All Risk                     |
-      | description       | POSO automation test product |
+      | field            | value                        |
+      | productName      | POSO Automation Health 1     |
+      | abbreviation     | PAH                          |
+      | insuranceCompany | Afritec Life Insurance       |
+      | productCategory  | Personal Lines               |
+      | Product Group    | All Risk                     |
+      | description      | POSO automation test product |
 
-     
+
     And I add a coverage with the following details
-      | field           | value                          |
-      | coverageName    | Room Rent                      |
-      | amount          | 50.00                          |
-      | description     | Room rent coverage             |
-      | subLimits       | Max 30 days/year               |
-      | waitingPeriod   | 30 days                        |
-      | conditions      | Applicable as per policy terms |
-      | mandatory       | Yes                            |
+      | field         | value                          |
+      | coverageName  | Room Rent                      |
+      | amount        | 50.00                          |
+      | description   | Room rent coverage             |
+      | subLimits     | Max 30 days/year               |
+      | waitingPeriod | 30 days                        |
+      | conditions    | Applicable as per policy terms |
+      | mandatory     | Yes                            |
 
     And I add a benefit with the following details
-      | field           | value                       |
-      | benefitName     | No Claim Bonus               |
-      | validityPeriod  | 1 year                       |
-      | description     | Bonus for claim-free policy  |
-      | conditions      | Subject to policy terms      |
+      | field          | value                       |
+      | benefitName    | No Claim Bonus              |
+      | validityPeriod | 1 year                      |
+      | description    | Bonus for claim-free policy |
+      | conditions     | Subject to policy terms     |
 
     And I enter the following additional product details
-      | field             | value                        |
-      | minimumAge        | 18                           |
-      | maximumAge        | 65                           |
-      | termsConditions   | Standard product terms apply |
+      | field           | value                        |
+      | minimumAge      | 18                           |
+      | maximumAge      | 65                           |
+      | termsConditions | Standard product terms apply |
 
     And I add a custom field with the following details
-      | field                  | value                 |
-      | fieldName              | Customer Reference    |
-      | fieldType              | Text                  |
-      | requiredField          | Yes                   |
-      | additionalConstraints  | Maximum 50 characters |
+      | field                 | value                 |
+      | fieldName             | Customer Reference    |
+      | fieldType             | Text                  |
+      | requiredField         | Yes                   |
+      | additionalConstraints | Maximum 50 characters |
 
     And I configure the following termination charge details
-      | field             | value                      |
-      | chargeType        | None                       |
-      | refundPaidBy      | As set on the Underwriter  |
+      | field        | value                     |
+      | chargeType   | None                      |
+      | refundPaidBy | As set on the Underwriter |
 
-   And I add the following required documents
+    And I add the following required documents
       | documentName  |
       | Proposal Form |
       | ID Proof      |
@@ -77,6 +77,6 @@ Feature: POSO Products Management
     And I save the product
 
     Then the product should be created successfully
-    And the created product "POSO Automation Health" should be displayed in the products list
+    And the created product "POSO Automation Health 1" should be displayed in the products list
 
     And I log out from POSO

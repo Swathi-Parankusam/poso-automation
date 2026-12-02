@@ -22,24 +22,24 @@ Feature: POSO Underwriters Management
 
     When I select New Underwriter
     And I enter the following underwriter details
-      | field             | value                                  |
-      | companyName       | POSO Test Company 13                   |
-      | email             | poso.test13@example.com                |
-      | phone             | 98765432100                            |
-      | website           | https://gmail.com                      |
-      | registrationNumber| REGPOSO123457                      |
-      | gst               | GST123456789                           |
-      | licenseNumber     | LICPOSO123456                          |
-      | description       | POSO mandatory fields test             |
-      | address           | 10 Test Street                         |
-      | city              | Hyderabad                              |
-      | state             | Telangana                              |
-      | country           | India                                  |
-      | pincode           | 500001                                 |
-      | accountHolderName | POSO Test Account Holder               |
-      | accountNumber     | 123456789012                           |
-      | bankCode          | BR001                                  |
-      | branchName        | Hyderabad Main Branch                  |
+      | field              | value                         |
+      | companyName        | POSO Test Company 15          |
+      | email              | poso.test15@example.com       |
+      | phone              | 99665432100                   |
+      | website            | https://example.com           |
+      | registrationNumber | REGPOSO113457                 |
+      | gst                | GST123456799                  |
+      | licenseNumber      | LICPOSO123466                 |
+      | description        | POSO mandatory fields test 15 |
+      | address            | 15 Test Street                |
+      | city               | Hyderabad                     |
+      | state              | Telangana                     |
+      | country            | India                         |
+      | pincode            | 500014                        |
+      | accountHolderName  | POSO Test Account Holder 15   |
+      | accountNumber      | 123456789014                  |
+      | bankCode           | BR014                         |
+      | branchName         | Hyderabad Test Branch 14      |
 
     And I save the underwriter
     Then the underwriter should be created successfully
@@ -51,30 +51,37 @@ Feature: POSO Underwriters Management
 
     When I search for an existing underwriter using the following details
       | field | value                   |
-      | email | poso.test13@example.com |
+      | email | poso.test14@example.com |
 
     And I open the actions menu and select Edit
 
     And I enter the following optional underwriter details
-      | field                   | value                                      |
-      | premiumRateBases        | ProRata                                    |
-      | useRatingTable          | Yes                                        |
-      | endorsementSubmissionMethod | Automatic (API, else email, else manual) |
-      | endorsementEmail        | endorsements@example.com                  |
-      | endorsementApiUrl       | https://example.com/endorsements           |
+      | field                         | value                                              |
+      | premiumRateBases              | ProRata                                            |
+      | useRatingTable                | Yes                                                |
+      | paymentConfirmationMethod     | API                                                |
+      | paymentConfirmationApiUrl     | https://example.com/payment14                      |
+      | claimsMethod                  | Email                                              |
+      | claimsEmail                   | claims14@example.com                               |
+      | premiumRatingMethod           | API                                                |
+      | premiumRatingApiUrl           | https://example.com/rating14                       |
+      | premiumRatingTimeout          | 30                                                 |
+      | premiumRatingFallback         | true                                               |
+      | terminationNotificationMethod | Email                                              |
+      | refundPaymentMethod           | Insurer pays the broker, who pays the policyholder |
+      | terminationEmail              | terminations14@example.com                         |
 
     And I enable API Available
 
     And I enter the following API details
-      | field            | value                       |
-      | underwriterApiUrl| https://example.com/webhook  |
-      | underwriterApiKey| test-api-key-12345           |
+      | field             | value                         |
+      | underwriterApiUrl | https://example.com/webhook14 |
+      | underwriterApiKey | test-api-key-14001            |
 
     And I upload a valid company logo
     And I save the underwriter changes
     Then the underwriter changes should be saved successfully
     And I log out from POSO
-
 
   @UW_TC_003 @UW_Search @UW_Positive
   Scenario Outline: UW_TC_003 - Search underwriters by company name, email and phone
@@ -84,35 +91,35 @@ Feature: POSO Underwriters Management
     And I log out from POSO
 
     Examples:
-      | searchField   | searchValue           |
-      | Company Name  | POSO Test Company 13  |
-      | Email Address | poso.test13@example.com |
-    
+      | searchField   | searchValue             |
+      | Company Name  | POSO Test Company 14    |
+      | Email Address | poso.test14@example.com |
+
 
   @UW_TC_004 @UW_Edit @UW_CancelEdit @UW_Positive
   Scenario: UW_TC_004 - Edit an underwriter and verify cancel changes functionality
 
     When I search for an existing underwriter using the following details
       | field | value                   |
-      | email | poso.test13@example.com |
+      | email | poso.test14@example.com |
 
     And I open the actions menu and select Edit
 
     And I update the following underwriter details
-      | field       | value                         |
-      | companyName | POSO Test Company 13 Updated  |
-      | phone       | 98765432101                   |
-      | description | Updated POSO underwriter      |
+      | field       | value                        |
+      | companyName | POSO Test Company 14 Updated |
+      | phone       | 99665432101                  |
+      | description | Updated POSO underwriter 14  |
 
     And I save the underwriter changes
     Then the underwriter changes should be saved successfully
 
     When I search for an existing underwriter using the following details
       | field | value                   |
-      | email | poso.test13@example.com |
+      | email | poso.test14@example.com |
 
     And I open the actions menu and select Edit
-    And I change the company name to "Cancelled POSO Company"
+    And I change the company name to "Cancelled POSO Company 14"
     And I cancel the underwriter changes
     Then the original underwriter details should remain unchanged
 
@@ -148,19 +155,18 @@ Feature: POSO Underwriters Management
 
     # Active Status with Last Updated
     When I filter underwriters by status "Active"
-    And I filter underwriters by Last Updated date "08/11/2026"
-    Then the underwriter list should match the selected Last Updated date "08/11/2026"
+    And I filter underwriters by Last Updated date "30/11/2026"
+    Then the underwriter list should match the selected Last Updated date "30/11/2026"
     When I clear all underwriter filters
 
     # Inactive Status with Last Updated
     When I filter underwriters by status "Inactive"
-    And I filter underwriters by Last Updated date "21/10/2026"
-    Then the underwriter list should match the selected Last Updated date "21/10/2026"
+    And I filter underwriters by Last Updated date "30/11/2026"
+    Then the underwriter list should match the selected Last Updated date "30/11/2026"
     When I clear all underwriter filters
 
     And I log out from POSO
-    Then I should be redirected to the POSO login page
-
+    
 
   @UW_TC_006 @UW_Deactivate @UW_Activate @UW_Positive
   Scenario: UW_TC_006 - Deactivate and reactivate an underwriter and verify both statuses

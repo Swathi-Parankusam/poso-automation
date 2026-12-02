@@ -20,23 +20,23 @@ Feature: POSO Lead Management
         And I enter the following Individual lead details
             | field              | value                                |
             | title              | Mrs                                  |
-            | firstName          | Anna                                 |
-            | surname            | Turner                               |
+            | firstName          | John                                 |
+            | surname            | Michael                              |
             | gender             | Male                                 |
-            | dateOfBirth        | 2002-11-12                           |
+            | dateOfBirth        | 2002-11-10                           |
             | age                | 24                                   |
-            | email              | Anna.Turner@example.com              |
-            | mobile             | 80756856776                          |
-            | idType             | National ID                          |
-            | idNumber           | 978909960                            |
+            | email              | john.michael@example.com             |
+            | mobile             | 79756856                             |
+            | idType             | Passport                             |
+            | idNumber           | COMPA1234                            |
             | source             | Agent                                |
             | status             | Enquiry                              |
             | priority           | Medium                               |
-            | createdDate        | 2026-11-09                           |
-            | renewalDate        | 2027-11-09                           |
+            | createdDate        | 01/12/2026                           |
+            | renewalDate        | 2027-12-01                           |
             | streetAddress      | Hill Valle                           |
             | city               | Gaborone                             |
-            | state              | South State                          |
+            | state              | South East State                     |
             | country            | Botswana                             |
             | productSubCategory | Personal Lines (Short Term Products) |
             | product            | Old Mutual Allsure - Old Mutual      |
@@ -71,25 +71,25 @@ Feature: POSO Lead Management
         And I enter the following Business lead details
             | field                  | value                                      |
             | contactPersonTitle     | Mr                                         |
-            | contactPersonFirstName | Richael                                    |
-            | contactPersonSurname   | Doe                                        |
+            | contactPersonFirstName | James                                      |
+            | contactPersonSurname   | Michael                                    |
             | companyName            | Business Automation Company                |
             | industry               | Other                                      |
             | tradingName            | Auto Test Trading                          |
-            | registrationNumber     | REG654123                                  |
+            | registrationNumber     | REG67890                                   |
             | dateOfBirth            | 1990-11-15                                 |
-            | email                  | richael.doe@example.com                    |
-            | mobile                 | 67876527657                                |
-            | idType                 | National ID                                |
-            | idNumber               | 889798480                                  |
+            | email                  | james.michael@example.com                  |
+            | mobile                 | 78961234                                   |
+            | idType                 | Passport                                   |
+            | idNumber               | COMPA9876                                  |
             | source                 | Agent                                      |
             | status                 | Enquiry                                    |
             | priority               | Medium                                     |
-            | createdDate            | 2026-11-09                                 |
-            | renewalDate            | 2027-11-09                                 |
-            | streetAddress          | Red Valley                                 |
+            | createdDate            | 2026-12-01                                 |
+            | renewalDate            | 2027-12-01                                 |
+            | streetAddress          | Green Valley                               |
             | city                   | Gaborone                                   |
-            | state                  | East Gaborone                              |
+            | state                  | West Gaborone                              |
             | country                | Botswana                                   |
             | productSubCategory     | Specialized Lines (Short Term Products)    |
             | product                | Specialized Cover Insurance - Insure Guard |

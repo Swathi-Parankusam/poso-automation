@@ -1,16 +1,18 @@
-import { When, Then, DataTable } from '@cucumber/cucumber';
+
+import { When, Then, DataTable, setDefaultTimeout } from '@cucumber/cucumber';
 import { LeadsPage } from '../pages/LeadsPage.js';
 import { CustomWorld } from '../support/world.js';
+
+// Increase Cucumber timeout to 120 seconds
+setDefaultTimeout(120000);
 
 /**
  * Extended world type for Lead scenario data.
  */
 type LeadsWorld = CustomWorld & {
-    // Individual lead
     individualFirstName?: string;
     individualSurname?: string;
 
-    // Business lead
     businessCompanyName?: string;
     businessContactPersonFirstName?: string;
     businessContactPersonSurname?: string;
@@ -31,12 +33,6 @@ function getLeadsPage(world: CustomWorld): LeadsPage {
 
 /**
  * Returns the currently created lead name.
- *
- * Individual:
- * First Name + Surname
- *
- * Business:
- * Company Name
  */
 function getCurrentLeadName(world: LeadsWorld): string {
     if (world.currentLeadType === 'Individual') {
@@ -44,9 +40,7 @@ function getCurrentLeadName(world: LeadsWorld): string {
         const surname = world.individualSurname;
 
         if (!firstName || !surname) {
-            throw new Error(
-                'Individual lead name was not stored'
-            );
+            throw new Error('Individual lead name was not stored');
         }
 
         return `${firstName} ${surname}`;
@@ -56,17 +50,13 @@ function getCurrentLeadName(world: LeadsWorld): string {
         const companyName = world.businessCompanyName;
 
         if (!companyName) {
-            throw new Error(
-                'Business company name was not stored'
-            );
+            throw new Error('Business company name was not stored');
         }
 
         return companyName;
     }
 
-    throw new Error(
-        'Current lead type was not stored'
-    );
+    throw new Error('Current lead type was not stored');
 }
 
 /* ============================================================
@@ -80,9 +70,7 @@ When(
 
         await leadsPage.navigateToLeads();
 
-        console.log(
-            'Navigated to Leads module successfully'
-        );
+        console.log('Navigated to Leads module successfully');
     }
 );
 
@@ -97,9 +85,7 @@ When(
 
         await leadsPage.clickNewLead();
 
-        console.log(
-            'Add Lead clicked successfully'
-        );
+        console.log('Add Lead clicked successfully');
     }
 );
 
@@ -117,16 +103,11 @@ When(
 
         await leadsPage.selectCustomerType(leadType);
 
-        if (
-            leadType === 'Individual' ||
-            leadType === 'Business'
-        ) {
+        if (leadType === 'Individual' || leadType === 'Business') {
             this.currentLeadType = leadType;
         }
 
-        console.log(
-            `Lead type selected successfully: ${leadType}`
-        );
+        console.log(`Lead type selected successfully: ${leadType}`);
     }
 );
 
@@ -154,33 +135,23 @@ When(
         }
 
         if (data.firstName) {
-            await leadsPage.enterFirstName(
-                data.firstName
-            );
+            await leadsPage.enterFirstName(data.firstName);
 
-            this.individualFirstName =
-                data.firstName;
+            this.individualFirstName = data.firstName;
         }
 
         if (data.surname) {
-            await leadsPage.enterSurname(
-                data.surname
-            );
+            await leadsPage.enterSurname(data.surname);
 
-            this.individualSurname =
-                data.surname;
+            this.individualSurname = data.surname;
         }
 
         if (data.gender) {
-            await leadsPage.selectGender(
-                data.gender
-            );
+            await leadsPage.selectGender(data.gender);
         }
 
         if (data.dateOfBirth) {
-            await leadsPage.enterDateOfBirth(
-                data.dateOfBirth
-            );
+            await leadsPage.enterDateOfBirth(data.dateOfBirth);
         }
 
         if (data.age) {
@@ -196,15 +167,11 @@ When(
         }
 
         if (data.idType) {
-            await leadsPage.selectIdType(
-                data.idType
-            );
+            await leadsPage.selectIdType(data.idType);
         }
 
         if (data.idNumber) {
-            await leadsPage.enterIdNumber(
-                data.idNumber
-            );
+            await leadsPage.enterIdNumber(data.idNumber);
         }
 
         /* =====================================================
@@ -220,21 +187,15 @@ When(
         }
 
         if (data.priority) {
-            await leadsPage.selectPriority(
-                data.priority
-            );
+            await leadsPage.selectPriority(data.priority);
         }
 
         if (data.createdDate) {
-            await leadsPage.enterCreatedDate(
-                data.createdDate
-            );
+            await leadsPage.enterCreatedDate(data.createdDate);
         }
 
         if (data.renewalDate) {
-            await leadsPage.enterRenewalDate(
-                data.renewalDate
-            );
+            await leadsPage.enterRenewalDate(data.renewalDate);
         }
 
         /* =====================================================
@@ -242,9 +203,7 @@ When(
            ===================================================== */
 
         if (data.streetAddress) {
-            await leadsPage.enterStreetAddress(
-                data.streetAddress
-            );
+            await leadsPage.enterStreetAddress(data.streetAddress);
         }
 
         if (data.city) {
@@ -256,9 +215,7 @@ When(
         }
 
         if (data.country) {
-            await leadsPage.selectCountry(
-                data.country
-            );
+            await leadsPage.selectCountry(data.country);
         }
 
         /* =====================================================
@@ -272,9 +229,7 @@ When(
         }
 
         if (data.product) {
-            await leadsPage.selectProduct(
-                data.product
-            );
+            await leadsPage.selectProduct(data.product);
         }
 
         /* =====================================================
@@ -285,9 +240,7 @@ When(
             await leadsPage.enterNotes(data.notes);
         }
 
-        console.log(
-            'Individual lead details entered successfully'
-        );
+        console.log('Individual lead details entered successfully');
     }
 );
 
@@ -321,7 +274,6 @@ When(
                 data.contactPersonFirstName
             );
 
-            // Store for Policyholder search
             this.businessContactPersonFirstName =
                 data.contactPersonFirstName;
         }
@@ -331,7 +283,6 @@ When(
                 data.contactPersonSurname
             );
 
-            // Store for Policyholder search
             this.businessContactPersonSurname =
                 data.contactPersonSurname;
         }
@@ -341,24 +292,17 @@ When(
            ===================================================== */
 
         if (data.companyName) {
-            await leadsPage.enterCompanyName(
-                data.companyName
-            );
+            await leadsPage.enterCompanyName(data.companyName);
 
-            this.businessCompanyName =
-                data.companyName;
+            this.businessCompanyName = data.companyName;
         }
 
         if (data.industry) {
-            await leadsPage.selectIndustry(
-                data.industry
-            );
+            await leadsPage.selectIndustry(data.industry);
         }
 
         if (data.tradingName) {
-            await leadsPage.enterTradingName(
-                data.tradingName
-            );
+            await leadsPage.enterTradingName(data.tradingName);
         }
 
         if (data.registrationNumber) {
@@ -372,9 +316,7 @@ When(
            ===================================================== */
 
         if (data.dateOfBirth) {
-            await leadsPage.enterDateOfBirth(
-                data.dateOfBirth
-            );
+            await leadsPage.enterDateOfBirth(data.dateOfBirth);
         }
 
         if (data.email) {
@@ -386,15 +328,11 @@ When(
         }
 
         if (data.idType) {
-            await leadsPage.selectIdType(
-                data.idType
-            );
+            await leadsPage.selectIdType(data.idType);
         }
 
         if (data.idNumber) {
-            await leadsPage.enterIdNumber(
-                data.idNumber
-            );
+            await leadsPage.enterIdNumber(data.idNumber);
         }
 
         /* =====================================================
@@ -410,21 +348,15 @@ When(
         }
 
         if (data.priority) {
-            await leadsPage.selectPriority(
-                data.priority
-            );
+            await leadsPage.selectPriority(data.priority);
         }
 
         if (data.createdDate) {
-            await leadsPage.enterCreatedDate(
-                data.createdDate
-            );
+            await leadsPage.enterCreatedDate(data.createdDate);
         }
 
         if (data.renewalDate) {
-            await leadsPage.enterRenewalDate(
-                data.renewalDate
-            );
+            await leadsPage.enterRenewalDate(data.renewalDate);
         }
 
         /* =====================================================
@@ -432,9 +364,7 @@ When(
            ===================================================== */
 
         if (data.streetAddress) {
-            await leadsPage.enterStreetAddress(
-                data.streetAddress
-            );
+            await leadsPage.enterStreetAddress(data.streetAddress);
         }
 
         if (data.city) {
@@ -446,9 +376,7 @@ When(
         }
 
         if (data.country) {
-            await leadsPage.selectCountry(
-                data.country
-            );
+            await leadsPage.selectCountry(data.country);
         }
 
         /* =====================================================
@@ -462,9 +390,7 @@ When(
         }
 
         if (data.product) {
-            await leadsPage.selectProduct(
-                data.product
-            );
+            await leadsPage.selectProduct(data.product);
         }
 
         /* =====================================================
@@ -475,9 +401,7 @@ When(
             await leadsPage.enterNotes(data.notes);
         }
 
-        console.log(
-            'Business lead details entered successfully'
-        );
+        console.log('Business lead details entered successfully');
     }
 );
 
@@ -492,9 +416,7 @@ When(
 
         await leadsPage.clickCreateLead();
 
-        console.log(
-            'Create Lead clicked successfully'
-        );
+        console.log('Create Lead clicked successfully');
     }
 );
 
@@ -511,20 +433,14 @@ Then(
         const surname = this.individualSurname;
 
         if (!firstName || !surname) {
-            throw new Error(
-                'Individual lead name was not stored'
-            );
+            throw new Error('Individual lead name was not stored');
         }
 
         const fullName = `${firstName} ${surname}`;
 
-        await leadsPage.verifyLeadInList(
-            fullName
-        );
+        await leadsPage.verifyLeadInList(fullName);
 
-        console.log(
-            `Individual lead found: ${fullName}`
-        );
+        console.log(`Individual lead found: ${fullName}`);
     }
 );
 
@@ -537,11 +453,8 @@ Then(
     async function (this: LeadsWorld) {
         const leadsPage = getLeadsPage(this);
 
-        const firstName =
-            this.businessContactPersonFirstName;
-
-        const surname =
-            this.businessContactPersonSurname;
+        const firstName = this.businessContactPersonFirstName;
+        const surname = this.businessContactPersonSurname;
 
         if (!firstName || !surname) {
             throw new Error(
@@ -549,16 +462,11 @@ Then(
             );
         }
 
-        const fullName =
-            `${firstName} ${surname}`;
+        const fullName = `${firstName} ${surname}`;
 
-        await leadsPage.verifyLeadInList(
-            fullName
-        );
+        await leadsPage.verifyLeadInList(fullName);
 
-        console.log(
-            `Business lead found successfully: ${fullName}`
-        );
+        console.log(`Business lead found successfully: ${fullName}`);
     }
 );
 
@@ -570,17 +478,11 @@ When(
     'I click the three dots for the created Individual lead',
     async function (this: LeadsWorld) {
         const leadsPage = getLeadsPage(this);
+        const leadName = getCurrentLeadName(this);
 
-        const leadName =
-            getCurrentLeadName(this);
+        await leadsPage.openActionsMenu(leadName);
 
-        await leadsPage.openActionsMenu(
-            leadName
-        );
-
-        console.log(
-            `Three dots clicked for lead: ${leadName}`
-        );
+        console.log(`Three dots clicked for lead: ${leadName}`);
     }
 );
 
@@ -593,11 +495,8 @@ When(
     async function (this: LeadsWorld) {
         const leadsPage = getLeadsPage(this);
 
-        const firstName =
-            this.businessContactPersonFirstName;
-
-        const surname =
-            this.businessContactPersonSurname;
+        const firstName = this.businessContactPersonFirstName;
+        const surname = this.businessContactPersonSurname;
 
         if (!firstName || !surname) {
             throw new Error(
@@ -664,9 +563,7 @@ Then(
 
         await leadsPage.verifyConversionSuccess();
 
-        console.log(
-            'Business lead converted successfully'
-        );
+        console.log('Business lead converted successfully');
     }
 );
 
@@ -681,9 +578,7 @@ When(
 
         await leadsPage.navigateToPolicyholderModule();
 
-        console.log(
-            'Navigated to Policyholder module successfully'
-        );
+        console.log('Navigated to Policyholder module successfully');
     }
 );
 
@@ -696,11 +591,8 @@ When(
     async function (this: LeadsWorld) {
         const leadsPage = getLeadsPage(this);
 
-        const firstName =
-            this.individualFirstName;
-
-        const surname =
-            this.individualSurname;
+        const firstName = this.individualFirstName;
+        const surname = this.individualSurname;
 
         if (!firstName || !surname) {
             throw new Error(
@@ -710,9 +602,7 @@ When(
 
         const fullName = `${firstName} ${surname}`;
 
-        await leadsPage.searchPolicyholder(
-            fullName
-        );
+        await leadsPage.searchPolicyholder(fullName);
 
         console.log(
             `Searching for Individual policyholder: ${fullName}`
@@ -729,11 +619,8 @@ Then(
     async function (this: LeadsWorld) {
         const leadsPage = getLeadsPage(this);
 
-        const firstName =
-            this.individualFirstName;
-
-        const surname =
-            this.individualSurname;
+        const firstName = this.individualFirstName;
+        const surname = this.individualSurname;
 
         if (!firstName || !surname) {
             throw new Error(
@@ -743,9 +630,7 @@ Then(
 
         const fullName = `${firstName} ${surname}`;
 
-        await leadsPage.verifyPolicyholderExists(
-            fullName
-        );
+        await leadsPage.verifyPolicyholderExists(fullName);
 
         console.log(
             `Converted Individual policyholder found: ${fullName}`
@@ -765,11 +650,8 @@ When(
     async function (this: LeadsWorld) {
         const leadsPage = getLeadsPage(this);
 
-        const firstName =
-            this.businessContactPersonFirstName;
-
-        const surname =
-            this.businessContactPersonSurname;
+        const firstName = this.businessContactPersonFirstName;
+        const surname = this.businessContactPersonSurname;
 
         if (!firstName || !surname) {
             throw new Error(
@@ -779,9 +661,7 @@ When(
 
         const fullName = `${firstName} ${surname}`;
 
-        await leadsPage.searchPolicyholder(
-            fullName
-        );
+        await leadsPage.searchPolicyholder(fullName);
 
         console.log(
             `Searching for Business policyholder: ${fullName}`
@@ -798,23 +678,18 @@ Then(
     async function (this: LeadsWorld) {
         const leadsPage = getLeadsPage(this);
 
-        const firstName =
-            this.businessContactPersonFirstName;
-
-        const surname =
-            this.businessContactPersonSurname;
+        const firstName = this.businessContactPersonFirstName;
+        const surname = this.businessContactPersonSurname;
 
         if (!firstName || !surname) {
             throw new Error(
-                'Business contact person name was not stored'
+                'Business policyholder name was not stored'
             );
         }
 
         const fullName = `${firstName} ${surname}`;
 
-        await leadsPage.verifyPolicyholderExists(
-            fullName
-        );
+        await leadsPage.verifyPolicyholderExists(fullName);
 
         console.log(
             `Converted Business policyholder found: ${fullName}`
@@ -833,9 +708,7 @@ When(
 
         await leadsPage.openAccountMenu();
 
-        console.log(
-            'Lead Account menu opened successfully'
-        );
+        console.log('Lead Account menu opened successfully');
     }
 );
 
@@ -850,9 +723,7 @@ When(
 
         await leadsPage.clickSignOut();
 
-        console.log(
-            'Lead Sign out clicked successfully'
-        );
+        console.log('Lead Sign out clicked successfully');
     }
 );
 
@@ -867,9 +738,7 @@ Then(
 
         await leadsPage.verifyRedirectedToLogin();
 
-        console.log(
-            'Successfully redirected to POSO login page'
-        );
+        console.log('Successfully redirected to POSO login page');
     }
 );
 
@@ -886,12 +755,9 @@ Then(
             throw new Error('Page is not available');
         }
 
-        await page.waitForURL(
-            /login|sign-in|signin/i,
-            {
-                timeout: 15000,
-            }
-        );
+        await page.waitForURL(/login|sign-in|signin/i, {
+            timeout: 15000,
+        });
 
         console.log(
             'Successfully redirected to the login page from Leads'

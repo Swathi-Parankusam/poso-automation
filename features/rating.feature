@@ -18,27 +18,27 @@ Feature: POSO Rating Management
     And I click on New Base Rate
 
     And I enter the following short term base rate details
-      | field              | value                |
-      | underwriter        | Old Mutual           |
-      | product            | Old Mutual Multisure |
-      | coverage           | Old Mutual Multisure |
-      | ratingZone         | 1                    |
-      | sumInsuredFrom     | 10000                |
-      | sumInsuredTo       | 50000                |
-      | ratePercent        | 5                    |
-      | rateValue          | 500                  |
-      | policyTerm         | 12                   |
-      | paymentFrequency   | Monthly              |
-      | make               | Toyota               |
-      | engineSize         | 2000                 |
-      | vehicleOrigin      | Local                |
-      | minimumPremium     | 2500                 |
-      | basicExcess        | 5                    |
-      | excessMinimum      | 3000                 |
-      | excessMinimumUpper | 5000                 |
-      | startDate          | 2026-11-09           |
-      | endDate            | 2027-11-09           |
-      | gender             | Male                 |
+      | field              | value                       |
+      | underwriter        | Old Mutual                  |
+      | product            | Old Mutual Multisure        |
+      | coverage           | Old Mutual Multisure        |
+      | ratingZone         | 1                           |
+      | sumInsuredFrom     | 10000                       |
+      | sumInsuredTo       | 50000                       |
+      | ratePercent        | 5                           |
+      | rateValue          | 500                         |
+      | policyTerm         | 12                          |
+      | paymentFrequency   | Monthly                     |
+      | make               | Toyota                      |
+      | engineSize         | 2000                        |
+      | vehicleOrigin      | Not a Motor — Personal band |
+      | minimumPremium     | 2500                        |
+      | basicExcess        | 5                           |
+      | excessMinimum      | 3000                        |
+      | excessMinimumUpper | 5000                        |
+      | startDate          | 2026-11-09                  |
+      | endDate            | 2027-11-09                  |
+      | gender             | Male                        |
 
     And I click on Create Base Rate
 
@@ -57,13 +57,13 @@ Feature: POSO Rating Management
 
     # Step 1 - General Information
     And I enter the following long term product details
-      | field         | value           |
-      | underwriter   | Old Mutual      |
-      | product       | Poso Life Cover |
-      | ratingType    | Life Cover      |
-      | status        | Active          |
-      | effectiveFrom | 2026-11-10      |
-      | effectiveTo   | 2027-11-10      |
+      | field         | value                  |
+      | underwriter   | Afritec Life Insurance |
+      | product       | Pitso Life Cover       |
+      | ratingType    | Life Cover             |
+      | status        | Active                 |
+      | effectiveFrom | 2026-12-01             |
+      | effectiveTo   | 2027-12-01             |
 
     And I click Next
 

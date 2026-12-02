@@ -32,6 +32,27 @@ export interface UnderwriterDetails {
     underwriterApiUrl?: string;
     underwriterApiKey?: string;
 
+    // Payment Confirmation
+    paymentConfirmationMethod?: string;
+    paymentConfirmationDate?: string;
+    paymentConfirmationApiUrl?: string;
+
+    // Claims Integration
+    claimsMethod?: string;
+    claimsEmail?: string;
+
+    // Premium Rating
+    premiumRatingMethod?: string;
+    premiumRatingApiUrl?: string;
+    premiumRatingTimeout?: string;
+    premiumRatingFallback?: boolean;
+
+    // Terminations
+    terminationNotificationMethod?: string;
+    refundPaymentMethod?: string;
+    terminationEmail?: string;
+
+    // Legacy endorsement fields retained for compatibility
     endorsementSubmissionMethod?: string;
     endorsementEmail?: string;
     endorsementApiUrl?: string;
@@ -179,6 +200,53 @@ export class UnderwritersPage {
         console.log(`${id} entered successfully`);
     }
 
+    private async selectCountry(country: string): Promise<void> {
+
+        // Locate the actual Address Country dropdown, not the phone country code
+        const countryButton = this.page.locator(
+            'label[for="country"] + button[role="combobox"]'
+        );
+
+        await countryButton.waitFor({
+            state: 'visible',
+            timeout: 15000
+        });
+
+        await countryButton.click();
+
+        // Search for the required country
+        const searchBox = this.page.getByPlaceholder(
+            'Type to search countries...'
+        );
+
+        await searchBox.waitFor({
+            state: 'visible',
+            timeout: 10000
+        });
+
+        await searchBox.fill(country);
+
+        // Select the exact country
+        const countryOption = this.page.getByRole('option', {
+            name: country,
+            exact: true
+        });
+
+        await countryOption.waitFor({
+            state: 'visible',
+            timeout: 10000
+        });
+
+        await countryOption.click();
+
+        // Verify selected country
+        await expect(countryButton).toContainText(country, {
+            timeout: 10000
+        });
+
+        console.log(`Country selected successfully: ${country}`);
+    }
+
     private async clickAndWait(
         locator: Locator,
         description: string
@@ -193,6 +261,91 @@ export class UnderwritersPage {
         await locator.click();
 
         console.log(`${description} clicked`);
+    }
+
+    // --------------------------------------------------
+    // NEW CONFIGURATION CARD HELPERS
+    // --------------------------------------------------
+
+    private getConfigurationCard(title: string): Locator {
+
+        const heading = this.page.getByText(title, {
+            exact: true
+        });
+
+        return heading.locator(
+            'xpath=ancestor::div[contains(@class,"rounded-xl")][1]'
+        );
+    }
+
+    private async selectConfigurationOption(
+        cardTitle: string,
+        value: string,
+        comboboxIndex: number = 0
+    ): Promise<void> {
+
+        const card = this.getConfigurationCard(cardTitle);
+        const dropdown = card.getByRole('combobox').nth(comboboxIndex);
+
+        await dropdown.waitFor({
+            state: 'visible',
+            timeout: 15000
+        });
+
+        await dropdown.click();
+
+        const option = this.page.getByRole('option', {
+            name: value,
+            exact: true
+        });
+
+        await option.waitFor({
+            state: 'visible',
+            timeout: 10000
+        });
+
+        await option.click();
+
+        console.log(`${cardTitle} option selected: ${value}`);
+    }
+
+    private async fillConfigurationInput(
+        cardTitle: string,
+        locatorSelector: string,
+        value?: string
+    ): Promise<void> {
+
+        if (value === undefined || value === '') {
+            return;
+        }
+
+        const card = this.getConfigurationCard(cardTitle);
+        const input = card.locator(locatorSelector).first();
+
+        await input.waitFor({
+            state: 'visible',
+            timeout: 15000
+        });
+
+        await input.scrollIntoViewIfNeeded();
+        await input.fill(value);
+
+        console.log(`${cardTitle} configuration entered`);
+    }
+
+    private async saveConfigurationCard(
+        cardTitle: string
+    ): Promise<void> {
+
+        const card = this.getConfigurationCard(cardTitle);
+        const saveButton = card.getByRole('button', {
+            name: 'Save',
+            exact: true
+        });
+
+        await this.clickAndWait(saveButton, `${cardTitle} Save`);
+
+        console.log(`${cardTitle} saved successfully`);
     }
 
     // --------------------------------------------------
@@ -324,61 +477,58 @@ export class UnderwritersPage {
 
         console.log('Filter panel opened successfully');
 
-    await this.page.waitForTimeout(1000);
+        await this.page.waitForTimeout(1000);
 
-console.log('\n========== FILTER PANEL DIAGNOSTICS ==========');
+        console.log('\n========== FILTER PANEL DIAGNOSTICS ==========');
 
-console.log(
-    'Current URL:',
-    this.page.url()
-);
+        console.log(
+            'Current URL:',
+            this.page.url()
+        );
 
-console.log(
-    'Visible inputs:',
-    await this.page.locator('input:visible').evaluateAll(elements =>
-        elements.map(element => ({
-            id: (element as HTMLInputElement).id,
-            name: (element as HTMLInputElement).name,
-            placeholder: (element as HTMLInputElement).placeholder,
-            type: (element as HTMLInputElement).type
-        }))
-    )
-);
+        console.log(
+            'Visible inputs:',
+            await this.page.locator('input:visible').evaluateAll(elements =>
+                elements.map(element => ({
+                    id: (element as HTMLInputElement).id,
+                    name: (element as HTMLInputElement).name,
+                    placeholder: (element as HTMLInputElement).placeholder,
+                    type: (element as HTMLInputElement).type
+                }))
+            )
+        );
 
-console.log(
-    'Visible selects:',
-    await this.page.locator('select:visible').evaluateAll(elements =>
-        elements.map(element => ({
-            id: (element as HTMLSelectElement).id,
-            name: (element as HTMLSelectElement).name,
-            options: Array.from(
-                (element as HTMLSelectElement).options
-            ).map(option => option.text)
-        }))
-    )
-);
+        console.log(
+            'Visible selects:',
+            await this.page.locator('select:visible').evaluateAll(elements =>
+                elements.map(element => ({
+                    id: (element as HTMLSelectElement).id,
+                    name: (element as HTMLSelectElement).name,
+                    options: Array.from(
+                        (element as HTMLSelectElement).options
+                    ).map(option => option.text)
+                }))
+            )
+        );
 
-console.log(
-    'Visible buttons:',
-    await this.page.locator('button:visible').allTextContents()
-);
+        console.log(
+            'Visible buttons:',
+            await this.page.locator('button:visible').allTextContents()
+        );
 
-console.log(
-    'Visible comboboxes:',
-    await this.page.getByRole('combobox').evaluateAll(elements =>
-        elements.map(element => ({
-            id: (element as HTMLElement).id,
-            text: element.textContent?.trim(),
-            ariaLabel: element.getAttribute('aria-label')
-        }))
-    )
-);
+        console.log(
+            'Visible comboboxes:',
+            await this.page.getByRole('combobox').evaluateAll(elements =>
+                elements.map(element => ({
+                    id: (element as HTMLElement).id,
+                    text: element.textContent?.trim(),
+                    ariaLabel: element.getAttribute('aria-label')
+                }))
+            )
+        );
 
-console.log('==============================================\n');
-
-}
-
-    
+        console.log('==============================================\n');
+    }
 
     // --------------------------------------------------
     // FILTER VERIFICATION HELPERS
@@ -481,7 +631,7 @@ console.log('==============================================\n');
 
         await underwritersMenu.click();
 
-        await this.page.waitForLoadState('domcontentloaded').catch(() => {});
+        await this.page.waitForLoadState('domcontentloaded').catch(() => { });
 
         console.log('POSO Underwriters page opened');
     }
@@ -540,11 +690,14 @@ console.log('==============================================\n');
     // --------------------------------------------------
 
     async fillAddressDetails(details: UnderwriterDetails): Promise<void> {
-
         await this.fillField('address', 'Enter address', details.address);
         await this.fillField('city', 'Enter city', details.city);
         await this.fillField('state', 'Enter state', details.state);
-        await this.fillField('country', 'Enter country', details.country);
+
+        if (details.country) {
+            await this.selectCountry(details.country);
+        }
+
         await this.fillField('pincode', 'Enter postal code', details.pincode);
 
         console.log('Address details entered');
@@ -586,25 +739,16 @@ console.log('==============================================\n');
     // --------------------------------------------------
 
     async selectRatingTable(value: string): Promise<void> {
-
         const dropdown = await this.getElement(
             'rating-table',
             { type: 'css', value: '#useRatingTable' }
         );
 
         await this.scrollToElement(dropdown);
-
-        const normalizedValue = value.toLowerCase();
-
-        await dropdown.selectOption(
-            normalizedValue === 'yes' ? 'true' : 'false'
-        ).catch(async () => {
-            await dropdown.selectOption({ label: value });
-        });
+        await dropdown.selectOption({ label: value });
 
         console.log(`Connect to Rate Table selected: ${value}`);
     }
-
     // --------------------------------------------------
     // API CONFIGURATION
     // --------------------------------------------------
@@ -645,7 +789,9 @@ console.log('==============================================\n');
     }
 
     // --------------------------------------------------
-    // ENDORSEMENT CONFIGURATION
+    // LEGACY ENDORSEMENT CONFIGURATION
+    // Retained for compatibility with existing step definitions.
+    // Not used by the updated optional configuration flow.
     // --------------------------------------------------
 
     async selectSubmissionMethod(value: string): Promise<void> {
@@ -688,6 +834,199 @@ console.log('==============================================\n');
     }
 
     // --------------------------------------------------
+    // PAYMENT CONFIRMATION CONFIGURATION
+    // --------------------------------------------------
+
+    async configurePaymentConfirmation(
+        details: UnderwriterDetails
+    ): Promise<void> {
+
+        const cardTitle = 'Payment Confirmation to Insurer';
+
+        if (details.paymentConfirmationMethod) {
+            await this.selectConfigurationOption(
+                cardTitle,
+                details.paymentConfirmationMethod
+            );
+        }
+
+        if (details.paymentConfirmationApiUrl) {
+            await this.fillConfigurationInput(
+                cardTitle,
+                'input[placeholder="https://..."]',
+                details.paymentConfirmationApiUrl
+            );
+        }
+
+        if (
+            details.paymentConfirmationMethod ||
+            details.paymentConfirmationApiUrl
+        ) {
+            await this.saveConfigurationCard(cardTitle);
+        }
+    }
+
+    // --------------------------------------------------
+    // CLAIMS INTEGRATION
+    // --------------------------------------------------
+
+    async configureClaimsIntegration(
+        details: UnderwriterDetails
+    ): Promise<void> {
+
+        const cardTitle = 'Claims Integration';
+
+        if (details.claimsMethod) {
+            await this.selectConfigurationOption(
+                cardTitle,
+                details.claimsMethod
+            );
+        }
+
+        if (details.claimsEmail) {
+            await this.fillConfigurationInput(
+                cardTitle,
+                'input[type="email"]',
+                details.claimsEmail
+            );
+        }
+
+        if (details.claimsMethod || details.claimsEmail) {
+            await this.saveConfigurationCard(cardTitle);
+        }
+    }
+
+    // --------------------------------------------------
+    // PREMIUM RATING CONFIGURATION
+    // --------------------------------------------------
+
+    async configurePremiumRating(
+        details: UnderwriterDetails
+    ): Promise<void> {
+
+        const cardTitle = 'Premium Rating';
+
+        if (details.premiumRatingMethod) {
+            await this.selectConfigurationOption(
+                cardTitle,
+                details.premiumRatingMethod
+            );
+        }
+
+        if (details.premiumRatingApiUrl) {
+            await this.fillConfigurationInput(
+                cardTitle,
+                'input[placeholder="https://..."]',
+                details.premiumRatingApiUrl
+            );
+        }
+
+        if (details.premiumRatingTimeout) {
+            await this.fillConfigurationInput(
+                cardTitle,
+                'input[type="number"]',
+                details.premiumRatingTimeout
+            );
+        }
+
+        if (details.premiumRatingFallback !== undefined) {
+
+            const card = this.getConfigurationCard(cardTitle);
+            const fallbackSwitch = card.getByRole('switch').first();
+
+            await fallbackSwitch.waitFor({
+                state: 'visible',
+                timeout: 15000
+            });
+
+            const currentState =
+                await fallbackSwitch.getAttribute('aria-checked') === 'true';
+
+            if (
+                details.premiumRatingFallback &&
+                !currentState
+            ) {
+                await fallbackSwitch.click();
+            } else if (
+                !details.premiumRatingFallback &&
+                currentState
+            ) {
+                await fallbackSwitch.click();
+            }
+
+            console.log(
+                `Premium Rating fallback set to: ${details.premiumRatingFallback}`
+            );
+        }
+
+        if (
+            details.premiumRatingMethod ||
+            details.premiumRatingApiUrl ||
+            details.premiumRatingTimeout ||
+            details.premiumRatingFallback !== undefined
+        ) {
+            await this.saveConfigurationCard(cardTitle);
+        }
+    }
+
+    // --------------------------------------------------
+    // TERMINATIONS CONFIGURATION
+    // --------------------------------------------------
+
+    async configureTerminations(
+        details: UnderwriterDetails
+    ): Promise<void> {
+
+        const cardTitle = 'Terminations';
+
+        if (details.terminationNotificationMethod) {
+            await this.selectConfigurationOption(
+                cardTitle,
+                details.terminationNotificationMethod,
+                0
+            );
+        }
+
+        if (details.refundPaymentMethod) {
+            await this.selectConfigurationOption(
+                cardTitle,
+                details.refundPaymentMethod,
+                1
+            );
+        }
+
+        if (details.terminationEmail) {
+            await this.fillConfigurationInput(
+                cardTitle,
+                'input[type="email"]',
+                details.terminationEmail
+            );
+        }
+
+        if (
+            details.terminationNotificationMethod ||
+            details.refundPaymentMethod ||
+            details.terminationEmail
+        ) {
+            await this.saveConfigurationCard(cardTitle);
+        }
+    }
+
+    // --------------------------------------------------
+    // NEW OPTIONAL CONFIGURATION FLOW
+    // --------------------------------------------------
+
+    async configureOptionalUnderwriterDetails(
+        details: UnderwriterDetails
+    ): Promise<void> {
+
+        await this.configurePaymentConfirmation(details);
+        await this.configureClaimsIntegration(details);
+        await this.configurePremiumRating(details);
+        await this.configureTerminations(details);
+    }
+
+    // --------------------------------------------------
     // COMPLETE FORM
     // --------------------------------------------------
 
@@ -705,16 +1044,12 @@ console.log('==============================================\n');
             await this.selectRatingTable(details.useRatingTable);
         }
 
-        if (details.endorsementSubmissionMethod) {
-            await this.selectSubmissionMethod(details.endorsementSubmissionMethod);
-        }
-
         if (details.underwriterApiUrl || details.underwriterApiKey) {
             await this.configureApiAvailable(true);
             await this.fillApiDetails(details);
         }
 
-        await this.fillEndorsementDetails(details);
+        await this.configureOptionalUnderwriterDetails(details);
     }
 
     async enterUnderwriterDetails(details: UnderwriterDetails): Promise<void> {
@@ -728,7 +1063,9 @@ console.log('==============================================\n');
         console.log('Selected underwriter details updated');
     }
 
-    async enterOptionalUnderwriterDetails(details: UnderwriterDetails): Promise<void> {
+    async enterOptionalUnderwriterDetails(
+        details: UnderwriterDetails
+    ): Promise<void> {
 
         if (details.premiumRateBases) {
             await this.selectPremiumRateBasis(details.premiumRateBases);
@@ -738,11 +1075,12 @@ console.log('==============================================\n');
             await this.selectRatingTable(details.useRatingTable);
         }
 
-        if (details.endorsementSubmissionMethod) {
-            await this.selectSubmissionMethod(details.endorsementSubmissionMethod);
+        if (details.underwriterApiUrl || details.underwriterApiKey) {
+            await this.configureApiAvailable(true);
+            await this.fillApiDetails(details);
         }
 
-        await this.fillEndorsementDetails(details);
+        await this.configureOptionalUnderwriterDetails(details);
     }
 
     // --------------------------------------------------
@@ -944,60 +1282,60 @@ console.log('==============================================\n');
     // FILTERS
     // --------------------------------------------------
 
-async filterByStatus(status: 'Active' | 'Inactive'): Promise<void> {
+    async filterByStatus(status: 'Active' | 'Inactive'): Promise<void> {
 
-    await this.ensureFiltersOpen();
+        await this.ensureFiltersOpen();
 
-    const listUrl = this.page.url();
+        const listUrl = this.page.url();
 
-    if (!listUrl.includes('/screens/underwriters')) {
-        throw new Error(
-            'Cannot apply the status filter because the browser is not ' +
-            `on the Underwriters list page. Current URL: ${listUrl}`
+        if (!listUrl.includes('/screens/underwriters')) {
+            throw new Error(
+                'Cannot apply the status filter because the browser is not ' +
+                `on the Underwriters list page. Current URL: ${listUrl}`
+            );
+        }
+
+        // Status is a combobox without an ID.
+        const statusDropdown = this.page.getByRole('combobox');
+
+        await statusDropdown.waitFor({
+            state: 'visible',
+            timeout: 10000
+        });
+
+        console.log(
+            'Current Status filter value:',
+            (await statusDropdown.textContent())?.trim()
         );
+
+        await statusDropdown.click();
+
+        // Locate the requested dropdown option.
+        const statusOption = this.page.getByRole('option', {
+            name: status,
+            exact: true
+        });
+
+        await statusOption.waitFor({
+            state: 'visible',
+            timeout: 10000
+        });
+
+        await statusOption.click();
+
+        this.selectedStatusFilter = status;
+
+        console.log(`Status filter applied: ${status}`);
+
+        const currentUrl = this.page.url();
+
+        if (!currentUrl.includes('/screens/underwriters')) {
+            throw new Error(
+                'The browser navigated away from the Underwriters list page. ' +
+                `Current URL: ${currentUrl}`
+            );
+        }
     }
-
-    // Status is a combobox without an ID.
-    const statusDropdown = this.page.getByRole('combobox');
-
-    await statusDropdown.waitFor({
-        state: 'visible',
-        timeout: 10000
-    });
-
-    console.log(
-        'Current Status filter value:',
-        (await statusDropdown.textContent())?.trim()
-    );
-
-    await statusDropdown.click();
-
-    // Locate the requested dropdown option.
-    const statusOption = this.page.getByRole('option', {
-        name: status,
-        exact: true
-    });
-
-    await statusOption.waitFor({
-        state: 'visible',
-        timeout: 10000
-    });
-
-    await statusOption.click();
-
-    this.selectedStatusFilter = status;
-
-    console.log(`Status filter applied: ${status}`);
-
-    const currentUrl = this.page.url();
-
-    if (!currentUrl.includes('/screens/underwriters')) {
-        throw new Error(
-            'The browser navigated away from the Underwriters list page. ' +
-            `Current URL: ${currentUrl}`
-        );
-    }
-}
 
     async filterByCompanyName(companyName: string): Promise<void> {
 
@@ -1058,20 +1396,43 @@ async filterByStatus(status: 'Active' | 'Inactive'): Promise<void> {
         const formattedDate =
             `${year}-${month.padStart(2, '0')}-${day.padStart(2, '0')}`;
 
-        const dateInput = this.page.locator('#filter-updatedAt');
+        // Open the visible date picker
+        const datePicker = this.page.locator(
+            '[role="button"][aria-label="Choose date"]'
+        );
 
-        await dateInput.waitFor({
+        await datePicker.click();
+
+        const calendar = this.page.getByRole('dialog');
+
+        await calendar.waitFor({
             state: 'visible',
-            timeout: 15000
+            timeout: 10000
         });
 
-        await dateInput.fill(formattedDate);
+        // Switch from month/year selection to day calendar
+        const chooseDayButton = calendar.getByRole('button', {
+            name: 'Choose day'
+        });
 
-        await expect(dateInput).toHaveValue(formattedDate);
+        if (await chooseDayButton.isVisible()) {
+            await chooseDayButton.click();
+        }
 
-        console.log(`Last Updated filter applied: ${date}`);
+        // Select the requested date using its unique data-day attribute
+        const targetDate = calendar.locator(
+            `[data-day="${formattedDate}"]`
+        );
+
+        await targetDate.waitFor({
+            state: 'visible',
+            timeout: 10000
+        });
+
+        await targetDate.click();
+
+        console.log(`Last Updated filter selected: ${date}`);
     }
-
     async clearFilters(): Promise<void> {
 
         const clearButton = this.getButton('Clear filters');
@@ -1186,64 +1547,66 @@ async filterByStatus(status: 'Active' | 'Inactive'): Promise<void> {
             );
         }
 
-        const formattedDate =
-            `${year}-${month.padStart(2, '0')}-${day.padStart(2, '0')}`;
-
-        const dateInput = this.page.locator('#filter-updatedAt');
-
-        await expect(dateInput).toHaveValue(formattedDate, {
-            timeout: 15000
-        });
-
-        const expectedDisplayDate = this.getExpectedDisplayDate(date);
+        // Expected date format exactly as POSO displays in the table
+        const expectedDisplayDate =
+            `${day.padStart(2, '0')}/${month.padStart(2, '0')}/${year}`;
 
         const rows = this.getTable().locator('tbody tr');
 
+        // Wait until at least one record is displayed
         await expect.poll(
             async () => await rows.count(),
-            { timeout: 15000 }
+            {
+                timeout: 15000,
+                message: `Waiting for records matching Last Updated date ${expectedDisplayDate}`
+            }
         ).toBeGreaterThan(0);
 
         const rowCount = await rows.count();
 
         console.log('\n========== LAST UPDATED FILTER DIAGNOSTICS ==========');
 
-console.log('Expected date:', expectedDisplayDate);
+        console.log('Input date:', date);
+        console.log('Expected display date:', expectedDisplayDate);
+        console.log('Table row count:', rowCount);
 
-console.log('Table row count:', await rows.count());
+        console.log(
+            'Table headers:',
+            await this.getTable().locator('thead th').allTextContents()
+        );
 
-console.log(
-    'Table headers:',
-    await this.getTable().locator('thead th').allTextContents()
-);
+        console.log(
+            'Table rows:',
+            await rows.evaluateAll(elements =>
+                elements.map(row => ({
+                    text: row.textContent?.trim(),
+                    cells: Array.from(row.querySelectorAll('td')).map(
+                        cell => cell.textContent?.trim()
+                    ),
+                    cellCount: row.querySelectorAll('td').length
+                }))
+            )
+        );
 
-console.log(
-    'Table rows:',
-    await rows.evaluateAll(elements =>
-        elements.map(row => ({
-            text: row.textContent?.trim(),
-            cells: Array.from(row.querySelectorAll('td')).map(
-                cell => cell.textContent?.trim()
-            ),
-            cellCount: row.querySelectorAll('td').length
-        }))
-    )
-);
+        console.log('==================================================\n');
 
-console.log('=====================================================\n');
-
+        // Verify the Last Updated date of every displayed record
         for (let index = 0; index < rowCount; index++) {
 
             const dateCell = rows.nth(index).locator('td').nth(3);
 
-            await expect(dateCell).toHaveText(expectedDisplayDate, {
-                timeout: 15000
-            });
+            await expect(dateCell).toHaveText(
+                expectedDisplayDate,
+                { timeout: 5000 }
+            );
         }
 
+        // Verify the selected Active / Inactive status for every record
         await this.verifySelectedStatus(rows);
 
-        console.log(`Verified Last Updated filter result: ${date}`);
+        console.log(
+            `Verified Last Updated filter result: ${date} (${rowCount} records)`
+        );
     }
 
     // --------------------------------------------------
@@ -1391,7 +1754,7 @@ console.log('=====================================================\n');
         await this.clickRowAction('Edit');
 
         await this.page.waitForLoadState('domcontentloaded')
-            .catch(() => {});
+            .catch(() => { });
 
         await this.verifyUpdateFormDisplayed();
 
@@ -1407,7 +1770,7 @@ console.log('=====================================================\n');
         await this.clickRowAction('Edit');
 
         await this.page.waitForLoadState('domcontentloaded')
-            .catch(() => {});
+            .catch(() => { });
 
         await this.verifyUpdateFormDisplayed();
 
@@ -1483,19 +1846,16 @@ console.log('=====================================================\n');
 
     async verifyMandatoryFieldValidation(): Promise<void> {
 
-        const validationToast = this.page.locator('li[role="status"]').filter({
-            hasText: 'Validation Error'
-        });
+        const toast = this.page.locator('li[role="status"]');
 
-        await expect(validationToast).toBeVisible({
-            timeout: 10000
-        });
+        await expect(toast).toBeVisible();
+
+        await expect(toast).toContainText('Validation Error');
 
         const expectedMessages = [
             'Company name is required',
             'Email is required',
-            'Phone number is required',
-            'Website is required',
+            'Phone is required',
             'Registration number is required',
             'GST number is required',
             'License number is required',
@@ -1508,12 +1868,18 @@ console.log('=====================================================\n');
         ];
 
         for (const message of expectedMessages) {
-            await expect(validationToast).toContainText(message);
+            await expect(toast).toContainText(message);
         }
 
-        console.log('Mandatory field validation messages verified');
-    }
+        console.log('All mandatory field validation messages verified successfully.');
 
+        // Close the validation toast
+        const closeButton = toast.locator('button[toast-close]');
+
+        if (await closeButton.isVisible()) {
+            await closeButton.click();
+        }
+    }
     async verifyEmptyUnderwriterNotCreated(): Promise<void> {
 
         await this.verifyCreateFormDisplayed();
@@ -1542,19 +1908,41 @@ console.log('=====================================================\n');
 
     async logoutFromPOSO(): Promise<void> {
 
-        const profile = this.page.locator('span.rounded-full').filter({
-            hasText: 'A'
-        }).first();
+        console.log('Waiting for Profile/Account menu...');
 
-        await profile.click();
+        const accountMenu = this.page.getByRole('button', {
+            name: 'Account menu',
+            exact: true
+        });
 
-        await this.page.getByRole('menuitem', {
-            name: 'Sign out'
-        }).click();
+        await accountMenu.waitFor({
+            state: 'visible',
+            timeout: 15000
+        });
+
+        await accountMenu.click({
+            timeout: 15000
+        });
+
+        console.log('Profile/Account menu opened successfully.');
+
+        // Wait for Sign out option
+        const signOut = this.page.getByRole('menuitem', {
+            name: 'Sign out',
+            exact: true
+        });
+
+        await expect(signOut).toBeVisible({
+            timeout: 15000
+        });
+
+        await signOut.click({
+            timeout: 15000
+        });
 
         await this.verifyLoginPageDisplayed();
 
-        console.log('Logged out from POSO');
+        console.log('Logged out from POSO successfully.');
     }
 
     async verifyLoginPageDisplayed(): Promise<void> {

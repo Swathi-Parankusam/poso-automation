@@ -1,4 +1,3 @@
-
 import { Page, expect, Locator } from '@playwright/test';
 
 export class PolicyholderProfilePage {
@@ -10,15 +9,11 @@ export class PolicyholderProfilePage {
 
     async navigateToPolicyholderProfile(): Promise<void> {
         await this.page
-            .getByRole('button', {
-                name: 'Policy Management',
-            })
+            .getByRole('button', { name: 'Policy Management' })
             .click();
 
         await this.page
-            .getByRole('link', {
-                name: 'Policyholder Profile',
-            })
+            .getByRole('link', { name: 'Policyholder Profile' })
             .click();
 
         await this.page.waitForURL(/\/screens\/customers/);
@@ -32,9 +27,7 @@ export class PolicyholderProfilePage {
             })
             .click();
 
-        await this.page.waitForURL(
-            /\/screens\/customer-details\/new/
-        );
+        await this.page.waitForURL(/\/screens\/customer-details\/new/);
     }
 
     // =========================================================
@@ -47,11 +40,10 @@ export class PolicyholderProfilePage {
     ): Promise<void> {
         await dropdown.click();
 
-        const radixOption = this.page
-            .getByRole('option', {
-                name: value,
-                exact: true,
-            });
+        const radixOption = this.page.getByRole('option', {
+            name: value,
+            exact: true,
+        });
 
         if (await radixOption.count()) {
             await radixOption.last().click();
@@ -59,90 +51,409 @@ export class PolicyholderProfilePage {
         }
 
         const textOption = this.page
-            .getByText(value, {
-                exact: true,
-            })
-            .filter({
-                hasNot: this.page.locator('option'),
-            });
+            .getByText(value, { exact: true })
+            .filter({ hasNot: this.page.locator('option') });
 
         await textOption.last().click();
     }
 
-    private async setHiddenDate(
-        selector: string,
+    // =========================================================
+    // COMMON DATE CALENDAR HELPER
+    // =========================================================
+
+    async selectDateFromCalendar(
+        labelText: string,
         dateValue: string
     ): Promise<void> {
-        const dateInput = this.page.locator(selector);
+        console.log(`DATE: Starting ${labelText} - ${dateValue}`);
 
-        if (!(await dateInput.count())) {
+        // 1. Validate date format
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(dateValue)) {
             throw new Error(
-                `Date input not found: ${selector}`
+                `Invalid date format: ${dateValue}. Expected YYYY-MM-DD`
             );
         }
 
-        const formattedDate =
-            this.convertToISODate(dateValue);
+        const [year, month, day] = dateValue.split('-');
 
-        await dateInput.evaluate(
-            (element, value) => {
-                const input =
-                    element as HTMLInputElement;
+        const monthNames = [
+            'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+            'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+        ];
 
-                const nativeSetter =
-                    Object.getOwnPropertyDescriptor(
-                        HTMLInputElement.prototype,
-                        'value'
-                    )?.set;
+        const monthName = monthNames[Number(month) - 1];
 
-                nativeSetter?.call(input, value);
+        if (!monthName || !year || !day) {
+            throw new Error(`Invalid date value: ${dateValue}`);
+        }
 
-                input.dispatchEvent(
-                    new Event('input', {
-                        bubbles: true,
-                    })
+        // 2. Validate that the date is a real calendar date
+        const parsedDate = new Date(
+            Number(year),
+            Number(month) - 1,
+            Number(day)
+        );
+
+        if (
+            parsedDate.getFullYear() !== Number(year) ||
+            parsedDate.getMonth() !== Number(month) - 1 ||
+            parsedDate.getDate() !== Number(day)
+        ) {
+            throw new Error(`Invalid calendar date: ${dateValue}`);
+        }
+
+        // 3. Locate exact label (supports required-field asterisk)
+        const escapedLabelText = labelText.replace(
+            /[.*+?^${}()|[\]\\]/g,
+            '\\$&'
+        );
+
+        const label = this.page
+            .locator('label')
+            .filter({
+                hasText: new RegExp(
+                    `^\\s*${escapedLabelText}\\s*\\*?\\s*$`,
+                    'i'
+                ),
+            })
+            .first();
+
+        await label.waitFor({
+            state: 'visible',
+            timeout: 15000,
+        });
+
+        // 4. Locate date picker trigger
+        const fieldContainer = label.locator('xpath=..');
+
+        const trigger = fieldContainer.locator(
+            '[role="button"][aria-label="Choose date"]'
+        );
+
+        await trigger.waitFor({
+            state: 'visible',
+            timeout: 15000,
+        });
+
+        await trigger.scrollIntoViewIfNeeded();
+
+        // 5. Get calendar dialog ID
+        const popupId = await trigger.getAttribute('aria-controls');
+
+        if (!popupId) {
+            throw new Error(
+                `${labelText}: Calendar trigger is missing aria-controls`
+            );
+        }
+
+        await trigger.click();
+
+        console.log(`DATE: ${labelText} calendar opened`);
+
+        // 6. Locate calendar dialog
+        const calendar = this.page
+            .locator(`[role="dialog"][id="${popupId}"]`)
+            .last();
+
+        await calendar.waitFor({
+            state: 'visible',
+            timeout: 15000,
+        });
+
+        // 7. Locate Month and Year listboxes
+        const monthList = calendar.locator(
+            'div[role="listbox"][aria-label="Month"]'
+        );
+
+        const yearList = calendar.locator(
+            'div[role="listbox"][aria-label="Year"]'
+        );
+
+        await monthList.waitFor({
+            state: 'visible',
+            timeout: 15000,
+        });
+
+        await yearList.waitFor({
+            state: 'visible',
+            timeout: 15000,
+        });
+
+        console.log('DATE: Month/year chooser detected');
+
+        // =====================================================
+        // 8. SELECT YEAR - NAVIGATE BOTH DIRECTIONS
+        // =====================================================
+
+        console.log(`DATE: Searching for year ${year}`);
+
+        const targetYear = Number(year);
+
+        const yearOption = yearList.getByRole('option', {
+            name: year,
+            exact: true,
+        });
+
+        const previousYearButton = yearList.getByRole('button', {
+            name: 'Previous year',
+            exact: true,
+        });
+
+        const nextYearButton = yearList.getByRole('button', {
+            name: 'Next year',
+            exact: true,
+        });
+
+        let yearFound = false;
+
+        const MAX_YEAR_NAVIGATION_ATTEMPTS = 60;
+
+        for (
+            let attempt = 0;
+            attempt < MAX_YEAR_NAVIGATION_ATTEMPTS;
+            attempt++
+        ) {
+            // Check if target year is visible
+            if (await yearOption.isVisible().catch(() => false)) {
+                yearFound = true;
+                break;
+            }
+
+            // Read currently visible year options
+            const currentYearOptions = await yearList
+                .getByRole('option')
+                .allTextContents();
+
+            const visibleYears = currentYearOptions
+                .map(text => Number(text.trim()))
+                .filter(yearNumber => !Number.isNaN(yearNumber));
+
+            if (visibleYears.length === 0) {
+                throw new Error(
+                    'DATE: No year options are currently displayed.'
                 );
+            }
 
-                input.dispatchEvent(
-                    new Event('change', {
-                        bubbles: true,
-                    })
-                );
+            const minVisibleYear = Math.min(...visibleYears);
+            const maxVisibleYear = Math.max(...visibleYears);
 
-                input.dispatchEvent(
-                    new Event('blur', {
-                        bubbles: true,
-                    })
+            let navigationButton: Locator;
+
+            // Determine navigation direction
+            if (targetYear < minVisibleYear) {
+                navigationButton = previousYearButton;
+
+                console.log(
+                    `DATE: Moving to older years. Attempt ${attempt + 1}`
                 );
-            },
-            formattedDate
+            } else if (targetYear > maxVisibleYear) {
+                navigationButton = nextYearButton;
+
+                console.log(
+                    `DATE: Moving to newer years. Attempt ${attempt + 1}`
+                );
+            } else {
+                // Target year should be visible within the current range
+                yearFound = await yearOption
+                    .isVisible()
+                    .catch(() => false);
+
+                if (yearFound) {
+                    break;
+                }
+
+                throw new Error(
+                    `DATE: Year ${year} is within the visible range but its option is not visible.`
+                );
+            }
+
+            // Capture the currently visible years before navigation
+            const previousRange = visibleYears.join('|');
+
+            // Verify navigation button is available
+            if (
+                !(await navigationButton
+                    .isVisible()
+                    .catch(() => false))
+            ) {
+                throw new Error(
+                    `DATE: Year navigation button is not visible for target year ${year}.`
+                );
+            }
+
+            if (
+                !(await navigationButton
+                    .isEnabled()
+                    .catch(() => false))
+            ) {
+                throw new Error(
+                    `DATE: Year navigation button is disabled for target year ${year}.`
+                );
+            }
+
+            // Click navigation button
+            await navigationButton.click();
+
+            // Wait until year options change
+            await this.page.waitForFunction(
+                ({ popupId, previousRange }) => {
+                    const dialog = document.querySelector(
+                        `[role="dialog"][id="${popupId}"]`
+                    );
+
+                    const list = dialog?.querySelector(
+                        'div[role="listbox"][aria-label="Year"]'
+                    );
+
+                    const currentOptions = Array.from(
+                        list?.querySelectorAll('[role="option"]') ?? []
+                    ).map(
+                        element => element.textContent?.trim() ?? ''
+                    );
+
+                    return (
+                        currentOptions.length > 0 &&
+                        currentOptions.join('|') !== previousRange
+                    );
+                },
+                {
+                    popupId,
+                    previousRange,
+                },
+                {
+                    timeout: 5000,
+                }
+            );
+
+            // Check if target year became visible after navigation
+            if (await yearOption.isVisible().catch(() => false)) {
+                yearFound = true;
+                break;
+            }
+        }
+
+        // Final check for target year
+        if (!yearFound) {
+            yearFound = await yearOption
+                .isVisible()
+                .catch(() => false);
+        }
+
+        if (!yearFound) {
+            throw new Error(
+                `DATE: Target year ${year} was not found after navigating the year selector.`
+            );
+        }
+
+        // Select target year
+        await yearOption.click();
+
+        console.log(`DATE: Year selected - ${year}`);
+
+        // =====================================================
+        // 9. SELECT MONTH
+        // =====================================================
+
+        const monthOption = monthList.getByRole('option', {
+            name: monthName,
+            exact: true,
+        });
+
+        await monthOption.waitFor({
+            state: 'visible',
+            timeout: 15000,
+        });
+
+        await monthOption.click();
+
+        console.log(`DATE: Month selected - ${monthName}`);
+
+        // =====================================================
+        // 10. SWITCH TO DAY VIEW
+        // =====================================================
+
+        const chooseDayButton = calendar.getByRole('button', {
+            name: 'Choose day',
+            exact: true,
+        });
+
+        if (
+            await chooseDayButton
+                .isVisible()
+                .catch(() => false)
+        ) {
+            await chooseDayButton.click();
+        }
+
+        console.log('DATE: Day view opened');
+
+        // =====================================================
+        // 11. SELECT EXACT DATE
+        // =====================================================
+
+        const exactDateButton = calendar.locator(
+            `button[data-day="${dateValue}"]`
+        );
+
+        await exactDateButton.waitFor({
+            state: 'visible',
+            timeout: 15000,
+        });
+
+        // Prevent clicking disabled dates (e.g. DOB max-date restriction)
+        if (!(await exactDateButton.isEnabled())) {
+            throw new Error(
+                `DATE: ${dateValue} is disabled and cannot be selected for ${labelText}.`
+            );
+        }
+
+        await exactDateButton.click();
+
+        console.log(
+            `DATE: ${labelText} selected successfully - ${dateValue}`
+        );
+
+        // =====================================================
+        // 12. VERIFY SELECTED DATE
+        // =====================================================
+
+        const dateInput = fieldContainer.locator(
+            'input[type="date"]'
+        );
+
+        await expect(dateInput).toHaveValue(dateValue, {
+            timeout: 5000,
+        });
+
+        await this.page.waitForTimeout(300);
+
+        console.log(`DATE: Completed ${labelText}`);
+    }
+
+    // =========================================================
+    // DATE FIELD WRAPPERS
+    // =========================================================
+
+    async enterDateOfBirth(dateOfBirth: string): Promise<void> {
+        await this.selectDateFromCalendar(
+            'Date of Birth',
+            dateOfBirth
         );
     }
 
-    private convertToISODate(dateValue: string): string {
-        if (/^\d{4}-\d{2}-\d{2}$/.test(dateValue)) {
-            return dateValue;
-        }
+    async fillDateOfBirth(dateOfBirth: string): Promise<void> {
+        await this.enterDateOfBirth(dateOfBirth);
+    }
 
-        const parsedDate = new Date(dateValue);
+    async enterDateKycLastCompleted(kycDate: string): Promise<void> {
+        await this.selectDateFromCalendar(
+            'Date KYC last completed',
+            kycDate
+        );
+    }
 
-        if (Number.isNaN(parsedDate.getTime())) {
-            throw new Error(
-                `Invalid date value: ${dateValue}`
-            );
-        }
-
-        const year = parsedDate.getFullYear();
-
-        const month = String(
-            parsedDate.getMonth() + 1
-        ).padStart(2, '0');
-
-        const day = String(
-            parsedDate.getDate()
-        ).padStart(2, '0');
-
-        return `${year}-${month}-${day}`;
+    async fillDateKycLastCompleted(kycDate: string): Promise<void> {
+        await this.enterDateKycLastCompleted(kycDate);
     }
 
     // =========================================================
@@ -153,18 +464,16 @@ export class PolicyholderProfilePage {
         data: Record<string, string>
     ): Promise<void> {
         await this.selectDropdownOption(
-            this.page.getByText(
-                'Select Policyholder Type',
-                { exact: true }
-            ),
+            this.page.getByText('Select Policyholder Type', {
+                exact: true,
+            }),
             data['Policyholder Type']
         );
 
         await this.selectDropdownOption(
-            this.page.getByText(
-                'Select Title',
-                { exact: true }
-            ),
+            this.page.getByText('Select Title', {
+                exact: true,
+            }),
             data['Title']
         );
 
@@ -176,33 +485,24 @@ export class PolicyholderProfilePage {
             .getByPlaceholder('Enter last name')
             .fill(data['Surname']);
 
-        // Date of Birth
-        await this.setHiddenDate(
-            '#customer-date-of-birth',
-            data['Date of Birth']
-        );
+        // Date of Birth - Calendar
+        await this.enterDateOfBirth(data['Date of Birth']);
 
         // Gender
-        const gender = this.page.getByRole(
-            'radio',
-            {
-                name: data['Gender'],
-                exact: true,
-            }
-        );
+        const gender = this.page.getByRole('radio', {
+            name: data['Gender'],
+            exact: true,
+        });
 
         await gender.click();
 
         // Mobile
-        const mobileByLabel =
-            this.page.getByLabel('Mobile number');
+        const mobileByLabel = this.page.getByLabel('Mobile number');
 
         if (await mobileByLabel.count()) {
             await mobileByLabel.fill(data['Mobile']);
         } else {
-            const mobile = this.page.getByPlaceholder(
-                '7X XXX XXX'
-            );
+            const mobile = this.page.getByPlaceholder('7X XXX XXX');
 
             if (await mobile.count()) {
                 await mobile.fill(data['Mobile']);
@@ -235,9 +535,7 @@ export class PolicyholderProfilePage {
         // Nationality
         const nationality = this.page
             .locator('label')
-            .filter({
-                hasText: 'Nationality',
-            })
+            .filter({ hasText: 'Nationality' })
             .locator('..')
             .getByRole('combobox');
 
@@ -259,97 +557,68 @@ export class PolicyholderProfilePage {
         const phoneCount = await phones.count();
 
         if (phoneCount > 0 && data['Telephone']) {
-            await phones.first().fill(
-                data['Telephone']
-            );
+            await phones.first().fill(data['Telephone']);
         }
 
-        if (
-            phoneCount > 1 &&
-            data['Work Telephone']
-        ) {
-            await phones.last().fill(
-                data['Work Telephone']
-            );
+        if (phoneCount > 1 && data['Work Telephone']) {
+            await phones.last().fill(data['Work Telephone']);
         }
 
         // Educational Qualification
-        const educationSelect = this.page.locator(
-            'select'
-        ).filter({
-            has: this.page.locator(
-                `option[label="${data['Educational Qualification']}"], option[value="${data['Educational Qualification']}"]`
-            ),
-        });
+        const educationSelect = this.page
+            .locator('select')
+            .filter({
+                has: this.page.locator(
+                    `option[label="${data['Educational Qualification']}"], option[value="${data['Educational Qualification']}"]`
+                ),
+            });
 
         if (
             await educationSelect.count() &&
             data['Educational Qualification']
         ) {
-            await educationSelect
-                .last()
-                .selectOption({
-                    label: data[
-                        'Educational Qualification'
-                    ],
-                });
+            await educationSelect.last().selectOption({
+                label: data['Educational Qualification'],
+            });
         } else {
             const education = this.page
                 .getByRole('combobox')
-                .filter({
-                    hasText: /Select|Masters/i,
-                })
+                .filter({ hasText: /Select|Masters/i })
                 .last();
 
             if (await education.count()) {
                 await this.selectDropdownOption(
                     education,
-                    data[
-                    'Educational Qualification'
-                    ]
+                    data['Educational Qualification']
                 );
             }
         }
 
         // Annual Income
-        const annualIncome = this.page.getByPlaceholder(
-            'Enter annual income'
-        );
+        const annualIncome = this.page.getByPlaceholder('Enter annual income');
 
         if (
             await annualIncome.count() &&
             data['Annual Income']
         ) {
-            await annualIncome.fill(
-                data['Annual Income']
-            );
+            await annualIncome.fill(data['Annual Income']);
         }
 
         // Active Status
-        const activeStatus = this.page.getByRole(
-            'switch',
-            {
-                name: 'Active Status',
-            }
-        );
+        const activeStatus = this.page.getByRole('switch', {
+            name: 'Active Status',
+        });
 
         if (
             await activeStatus.count() &&
             data['Active Status']
         ) {
-            const state =
-                await activeStatus.getAttribute(
-                    'data-state'
-                );
+            const state = await activeStatus.getAttribute('data-state');
 
             const shouldBeActive =
-                data['Active Status']
-                    .toLowerCase() === 'active';
+                data['Active Status'].toLowerCase() === 'active';
 
-            if (
-                shouldBeActive &&
-                state !== 'checked'
-            ) {
+            if (shouldBeActive && state !== 'checked') {
                 await activeStatus.click();
             }
         }
@@ -362,13 +631,10 @@ export class PolicyholderProfilePage {
     async enterPersonalKYCInformation(
         data: Record<string, string>
     ): Promise<void> {
-
         // ID Type
         const idType = this.page
             .getByRole('combobox')
-            .filter({
-                hasText: /Select ID type/i,
-            })
+            .filter({ hasText: /Select ID type/i })
             .last();
 
         if (
@@ -393,25 +659,9 @@ export class PolicyholderProfilePage {
             await idNumber.fill(data['ID Number']);
         }
 
-        // Date KYC last completed
+        // Date KYC last completed - Calendar
         if (data['Date KYC last completed']) {
-
-            const kycDate = this.page
-                .locator('label')
-                .filter({
-                    hasText: 'Date KYC last completed',
-                })
-                .locator('..')
-                .locator('input[type="date"]');
-
-            if (!(await kycDate.count())) {
-                throw new Error(
-                    'KYC date input not found using Date KYC last completed label'
-                );
-            }
-
-            await this.setHiddenDate(
-                'label:has-text("Date KYC last completed") + div input[type="date"]',
+            await this.enterDateKycLastCompleted(
                 data['Date KYC last completed']
             );
         }
@@ -424,23 +674,14 @@ export class PolicyholderProfilePage {
     async uploadPersonalKYCDocuments(
         _documents: Record<string, string>[] = []
     ): Promise<void> {
-        const filePath =
-            'test-data/documents/Proposal_Form.pdf';
+        const filePath = 'test-data/documents/Proposal_Form.pdf';
 
-        const fileInputs = this.page.locator(
-            'input[type="file"]'
-        );
+        const fileInputs = this.page.locator('input[type="file"]');
 
         const count = await fileInputs.count();
 
-        for (
-            let i = 0;
-            i < Math.min(count, 4);
-            i++
-        ) {
-            await fileInputs
-                .nth(i)
-                .setInputFiles(filePath);
+        for (let i = 0; i < Math.min(count, 4); i++) {
+            await fileInputs.nth(i).setInputFiles(filePath);
         }
     }
 
@@ -453,9 +694,7 @@ export class PolicyholderProfilePage {
     ): Promise<void> {
         const country = this.page
             .locator('label')
-            .filter({
-                hasText: 'Country',
-            })
+            .filter({ hasText: 'Country' })
             .last()
             .locator('..')
             .getByRole('combobox');
@@ -464,17 +703,12 @@ export class PolicyholderProfilePage {
             await country.count() &&
             data['Country']
         ) {
-            await this.selectDropdownOption(
-                country,
-                data['Country']
-            );
+            await this.selectDropdownOption(country, data['Country']);
         }
 
         const state = this.page
             .locator('label')
-            .filter({
-                hasText: 'State/District',
-            })
+            .filter({ hasText: 'State/District' })
             .locator('..')
             .getByRole('combobox');
 
@@ -482,28 +716,19 @@ export class PolicyholderProfilePage {
             await state.count() &&
             data['State/District']
         ) {
-            await this.selectDropdownOption(
-                state,
-                data['State/District']
-            );
+            await this.selectDropdownOption(state, data['State/District']);
         }
 
-        const city = this.page.getByPlaceholder(
-            'Enter Village / Town / City'
-        );
+        const city = this.page.getByPlaceholder('Enter Village / Town / City');
 
         if (
             await city.count() &&
             data['Village / Town / City']
         ) {
-            await city.fill(
-                data['Village / Town / City']
-            );
+            await city.fill(data['Village / Town / City']);
         }
 
-        const pincode = this.page.getByPlaceholder(
-            'Enter zip code'
-        );
+        const pincode = this.page.getByPlaceholder('Enter zip code');
 
         if (
             await pincode.count() &&
@@ -512,50 +737,34 @@ export class PolicyholderProfilePage {
             await pincode.fill(data['Pincode']);
         }
 
-        const physicalAddress =
-            this.page.getByPlaceholder(
-                'Enter physical address'
-            );
+        const physicalAddress = this.page.getByPlaceholder('Enter physical address');
 
         if (
             await physicalAddress.count() &&
             data['Physical Address']
         ) {
-            await physicalAddress.fill(
-                data['Physical Address']
-            );
+            await physicalAddress.fill(data['Physical Address']);
         }
 
-        const postalAddress =
-            this.page.getByPlaceholder(
-                'Enter postal address'
-            );
+        const postalAddress = this.page.getByPlaceholder('Enter postal address');
 
         if (
             await postalAddress.count() &&
             data['Postal Address']
         ) {
-            await postalAddress.fill(
-                data['Postal Address']
-            );
+            await postalAddress.fill(data['Postal Address']);
         }
 
-        const duration = this.page.getByPlaceholder(
-            'Enter years of stay'
-        );
+        const duration = this.page.getByPlaceholder('Enter years of stay');
 
         if (
             await duration.count() &&
             data['Duration of Stay (years)']
         ) {
-            await duration.fill(
-                data['Duration of Stay (years)']
-            );
+            await duration.fill(data['Duration of Stay (years)']);
         }
 
-        const region = this.page.getByPlaceholder(
-            'Type region name'
-        );
+        const region = this.page.getByPlaceholder('Type region name');
 
         if (
             await region.count() &&
@@ -572,39 +781,27 @@ export class PolicyholderProfilePage {
     async enterPersonalEmploymentAndBankingInformation(
         data: Record<string, string>
     ): Promise<void> {
-        const occupation = this.page.getByText(
-            'Select occupation',
-            { exact: true }
-        );
+        const occupation = this.page.getByText('Select occupation', {
+            exact: true,
+        });
 
         if (
             await occupation.count() &&
             data['Occupation']
         ) {
-            await this.selectDropdownOption(
-                occupation,
-                data['Occupation']
-            );
+            await this.selectDropdownOption(occupation, data['Occupation']);
         }
 
-        const placeOfWork =
-            this.page.getByPlaceholder(
-                'Enter place of work'
-            );
+        const placeOfWork = this.page.getByPlaceholder('Enter place of work');
 
         if (
             await placeOfWork.count() &&
             data['Place of Work']
         ) {
-            await placeOfWork.fill(
-                data['Place of Work']
-            );
+            await placeOfWork.fill(data['Place of Work']);
         }
 
-        const employer =
-            this.page.getByPlaceholder(
-                'Enter employer name'
-            );
+        const employer = this.page.getByPlaceholder('Enter employer name');
 
         if (
             await employer.count() &&
@@ -615,9 +812,7 @@ export class PolicyholderProfilePage {
 
         const paymentMethod = this.page
             .locator('label')
-            .filter({
-                hasText: 'Payment Method',
-            })
+            .filter({ hasText: 'Payment Method' })
             .locator('..')
             .getByRole('combobox');
 
@@ -631,10 +826,7 @@ export class PolicyholderProfilePage {
             );
         }
 
-        const bankName =
-            this.page.getByPlaceholder(
-                'Enter bank name'
-            );
+        const bankName = this.page.getByPlaceholder('Enter bank name');
 
         if (
             await bankName.count() &&
@@ -643,80 +835,57 @@ export class PolicyholderProfilePage {
             await bankName.fill(data['Bank Name']);
         }
 
-        const branchName =
-            this.page.getByPlaceholder(
-                'Enter branch name'
-            );
+        const branchName = this.page.getByPlaceholder('Enter branch name');
 
         if (
             await branchName.count() &&
             data['Branch Name']
         ) {
-            await branchName.fill(
-                data['Branch Name']
-            );
+            await branchName.fill(data['Branch Name']);
         }
 
-        const accountNumber =
-            this.page.getByPlaceholder(
-                'Enter bank account number'
-            );
+        const accountNumber = this.page.getByPlaceholder('Enter bank account number');
 
         if (
             await accountNumber.count() &&
             data['Account Number']
         ) {
-            await accountNumber.fill(
-                data['Account Number']
-            );
+            await accountNumber.fill(data['Account Number']);
         }
 
-        const accountHolder =
-            this.page.getByPlaceholder(
-                'Enter account holder name'
-            );
+        const accountHolder = this.page.getByPlaceholder('Enter account holder name');
 
         if (
             await accountHolder.count() &&
             data['Account Holder Name']
         ) {
-            await accountHolder.fill(
-                data['Account Holder Name']
-            );
+            await accountHolder.fill(data['Account Holder Name']);
         }
 
-        const accountType =
-            this.page.getByPlaceholder(
-                'Enter account type'
-            );
+        const accountType = this.page.getByPlaceholder('Enter account type');
 
         if (
             await accountType.count() &&
             data['Account Type']
         ) {
-            await accountType.fill(
-                data['Account Type']
-            );
+            await accountType.fill(data['Account Type']);
         }
 
+        // Smoker
         if (data['Smoker']) {
-            const smoker = this.page.getByText(
-                data['Smoker'],
-                {
-                    exact: true,
-                }
-            );
+            const smoker = this.page.getByText(data['Smoker'], {
+                exact: true,
+            });
 
             if (await smoker.count()) {
                 await smoker.last().click();
             }
         }
 
+        // Source of Funds
         const sourceOfFunds = this.page
             .getByRole('combobox')
-            .filter({
-                hasText: /Salary|Select Source/i,
-            })
+            .filter({ hasText: /Salary|Select Source/i })
             .last();
 
         if (
@@ -729,11 +898,10 @@ export class PolicyholderProfilePage {
             );
         }
 
+        // Nature of Income
         const natureOfIncome = this.page
             .getByRole('combobox')
-            .filter({
-                hasText: /Regular|Select Nature/i,
-            })
+            .filter({ hasText: /Regular|Select Nature/i })
             .last();
 
         if (
@@ -746,9 +914,7 @@ export class PolicyholderProfilePage {
             );
         }
 
-        const notes = this.page.getByPlaceholder(
-            'Enter any additional notes'
-        );
+        const notes = this.page.getByPlaceholder('Enter any additional notes');
 
         if (
             await notes.count() &&
@@ -767,29 +933,21 @@ export class PolicyholderProfilePage {
     ): Promise<void> {
         const agent = this.page
             .getByRole('combobox')
-            .filter({
-                hasText:
-                    /Select|Priyanka Kambham/i,
-            })
+            .filter({ hasText: /Select|Priyanka Kambham/i })
             .last();
 
         if (
             await agent.count() &&
             data['Agent Name']
         ) {
-            await this.selectDropdownOption(
-                agent,
-                data['Agent Name']
-            );
+            await this.selectDropdownOption(agent, data['Agent Name']);
         }
     }
 
     async uploadPersonalSupportingDocument(): Promise<void> {
-        const filePath =
-            'test-data/documents/Proposal_Form.pdf';
+        const filePath = 'test-data/documents/Proposal_Form.pdf';
 
-        const upload =
-            this.page.locator('#file-upload');
+        const upload = this.page.locator('#file-upload');
 
         if (await upload.count()) {
             await upload.setInputFiles(filePath);
@@ -813,10 +971,7 @@ export class PolicyholderProfilePage {
             data['Policyholder Type']
         );
 
-        const commercialSubType =
-            this.page.getByLabel(
-                'Commercial Sub-Type'
-            );
+        const commercialSubType = this.page.getByLabel('Commercial Sub-Type');
 
         if (data['Commercial Sub-Type']) {
             await this.selectDropdownOption(
@@ -837,10 +992,21 @@ export class PolicyholderProfilePage {
             .getByPlaceholder('Enter registration number')
             .fill(data['Registration Number']);
 
-        await this.page
-            .getByPlaceholder('Enter country of incorporation')
-            .fill(data['Country of Incorporation']);
+        // Country of Incorporation - Dropdown
+        const countryOfIncorporation = this.page
+            .locator('label')
+            .filter({
+                hasText: /^Country of Incorporation/i,
+            })
+            .locator('..')
+            .getByRole('combobox');
 
+        if (data['Country of Incorporation']) {
+            await this.selectDropdownOption(
+                countryOfIncorporation,
+                data['Country of Incorporation']
+            );
+        }
         await this.page
             .getByPlaceholder('Enter VAT registration number')
             .fill(data['VAT Registration Number']);
@@ -849,8 +1015,7 @@ export class PolicyholderProfilePage {
             .getByPlaceholder('Enter brief description of business')
             .fill(data['Brief Description of Business']);
 
-        const natureOfBusiness =
-            this.page.getByLabel('Nature of Business');
+        const natureOfBusiness = this.page.getByLabel('Nature of Business');
 
         if (data['Nature of Business']) {
             await this.selectDropdownOption(
@@ -859,23 +1024,18 @@ export class PolicyholderProfilePage {
             );
         }
 
-        const activeStatus =
-            this.page.getByRole('switch').first();
+        const activeStatus = this.page.getByRole('switch').first();
 
         if (
             await activeStatus.count() &&
             data['Active Status']
         ) {
-            const state =
-                await activeStatus.getAttribute('data-state');
+            const state = await activeStatus.getAttribute('data-state');
 
             const shouldBeActive =
                 data['Active Status'].toLowerCase() === 'active';
 
-            if (
-                shouldBeActive &&
-                state !== 'checked'
-            ) {
+            if (shouldBeActive && state !== 'checked') {
                 await activeStatus.click();
             }
         }
@@ -888,16 +1048,12 @@ export class PolicyholderProfilePage {
     async enterCommercialContactPersonDetails(
         data: Record<string, string>
     ): Promise<void> {
-        const title =
-            this.page.getByLabel('Title', {
-                exact: true,
-            });
+        const title = this.page.getByLabel('Title', {
+            exact: true,
+        });
 
         if (data['Title']) {
-            await this.selectDropdownOption(
-                title,
-                data['Title']
-            );
+            await this.selectDropdownOption(title, data['Title']);
         }
 
         await this.page
@@ -908,18 +1064,13 @@ export class PolicyholderProfilePage {
             .getByPlaceholder('Enter last name')
             .fill(data['Surname']);
 
-        await this.setHiddenDate(
-            '#customer-date-of-birth',
-            data['Date of Birth']
-        );
+        // Date of Birth - Calendar
+        await this.enterDateOfBirth(data['Date of Birth']);
 
-        const gender = this.page.getByRole(
-            'radio',
-            {
-                name: data['Gender'],
-                exact: true,
-            }
-        );
+        const gender = this.page.getByRole('radio', {
+            name: data['Gender'],
+            exact: true,
+        });
 
         await gender.click();
 
@@ -931,8 +1082,7 @@ export class PolicyholderProfilePage {
             .getByPlaceholder('Enter email')
             .fill(data['Email Address']);
 
-        const maritalStatus =
-            this.page.getByLabel('Marital Status');
+        const maritalStatus = this.page.getByLabel('Marital Status');
 
         if (data['Marital Status']) {
             await this.selectDropdownOption(
@@ -943,9 +1093,7 @@ export class PolicyholderProfilePage {
 
         const nationality = this.page
             .getByRole('combobox')
-            .filter({
-                hasText: 'Select nationality',
-            });
+            .filter({ hasText: 'Select nationality' });
 
         if (data['Nationality']) {
             await this.selectDropdownOption(
@@ -956,16 +1104,11 @@ export class PolicyholderProfilePage {
 
         const idType = this.page
             .getByRole('combobox')
-            .filter({
-                hasText: 'Select ID type',
-            })
+            .filter({ hasText: 'Select ID type' })
             .first();
 
         if (data['ID Type']) {
-            await this.selectDropdownOption(
-                idType,
-                data['ID Type']
-            );
+            await this.selectDropdownOption(idType, data['ID Type']);
         }
 
         // Passport Number
@@ -973,33 +1116,55 @@ export class PolicyholderProfilePage {
             .getByPlaceholder('Enter passport number')
             .fill(data['Passport Number']);
 
-        // Country of Issue (Passport)
-        await this.page
-            .getByPlaceholder('Enter country of issue')
-            .fill(data['Country of Issue']);
+        // Country of Issue (Passport) - Dropdown
+        const countryOfIssue = this.page
+            .locator('label')
+            .filter({
+                hasText: /^Country of Issue \(Passport\)/i,
+            })
+            .locator('..')
+            .getByRole('combobox');
+
+        if (data['Country of Issue']) {
+            await this.selectDropdownOption(
+                countryOfIssue,
+                data['Country of Issue']
+            );
+        }
 
         await this.page
             .getByPlaceholder('Enter capacity or position')
             .fill(data['Capacity/Position']);
 
-        const phones = this.page.getByPlaceholder(
-            'Include the country code, e.g. +267 3901234'
-        );
+        // =========================================================
+        // TELEPHONE
+        // =========================================================
+
+        // Telephone
+        const telephone = this.page
+            .locator('label')
+            .filter({ hasText: /^Telephone$/ })
+            .locator('..')
+            .locator('input[type="tel"]');
 
         if (data['Telephone']) {
-            await phones.first().fill(
-                data['Telephone']
-            );
+            const telephoneNumber = data['Telephone'].replace(/^\+267\s*/, '');
+            await telephone.fill(telephoneNumber);
         }
+
+        // Work Telephone
+        const workTelephone = this.page
+            .locator('label')
+            .filter({ hasText: /^Work Telephone/ })
+            .locator('..')
+            .locator('input[type="tel"]');
 
         if (data['Work Telephone']) {
-            await phones.last().fill(
-                data['Work Telephone']
-            );
+            const workTelephoneNumber = data['Work Telephone'].replace(/^\+267\s*/, '');
+            await workTelephone.fill(workTelephoneNumber);
         }
 
-        const education =
-            this.page.getByLabel('Educational Qualification');
+        const education = this.page.getByLabel('Educational Qualification');
 
         if (data['Educational Qualification']) {
             await this.selectDropdownOption(
@@ -1020,46 +1185,33 @@ export class PolicyholderProfilePage {
     async enterCommercialKYCInformation(
         data: Record<string, string>
     ): Promise<void> {
-        const idType = this.page
-            .getByRole('combobox')
-            .filter({
-                hasText: 'Select ID type',
-            })
-            .last();
+        console.log('Entering Commercial KYC Information...');
 
-        if (data['ID Type']) {
-            await this.selectDropdownOption(
-                idType,
-                data['ID Type']
+        if (data['ID Expiry Date']) {
+            await this.selectDateFromCalendar(
+                'ID Expiry Date',
+                data['ID Expiry Date']
             );
         }
 
-        const idNumber =
-            this.page.getByPlaceholder('Enter ID number');
-
-        if (data['ID Number']) {
-            await idNumber.fill(data['ID Number']);
-        }
+        console.log('Commercial KYC Information completed.');
     }
-
     // =========================================================
     // COMMERCIAL KYC DOCUMENT UPLOAD
     // =========================================================
 
     async uploadCommercialKYCDocuments(): Promise<void> {
-        const filePath =
-            'test-data/documents/Proposal_Form.pdf';
+        const filePath = 'test-data/documents/Proposal_Form.pdf';
 
         for (let i = 1; i <= 10; i++) {
-            const input = this.page.locator(
-                `#kycFileInput-${i}`
-            );
+            const input = this.page.locator(`#kycFileInput-${i}`);
 
             if (await input.count()) {
                 await input.setInputFiles(filePath);
             }
         }
     }
+
 
     // =========================================================
     // COMMERCIAL ADDRESS INFORMATION
@@ -1068,10 +1220,14 @@ export class PolicyholderProfilePage {
     async enterCommercialAddressInformation(
         data: Record<string, string>
     ): Promise<void> {
-        const country =
-            this.page.getByLabel('Country', {
-                exact: true,
-            });
+        console.log('Entering Commercial Address Information...');
+
+        // Country
+        const country = this.page
+            .locator('label')
+            .filter({ hasText: /^Country$/ })
+            .locator('..')
+            .getByRole('combobox');
 
         if (data['Country']) {
             await this.selectDropdownOption(
@@ -1080,40 +1236,60 @@ export class PolicyholderProfilePage {
             );
         }
 
-        const state =
-            this.page.getByLabel('State/District');
+        // State / District
+        const stateDistrict = this.page
+            .locator('label')
+            .filter({ hasText: /^State\/District$/ })
+            .locator('..')
+            .getByRole('combobox');
 
         if (data['State/District']) {
             await this.selectDropdownOption(
-                state,
+                stateDistrict,
                 data['State/District']
             );
         }
 
-        await this.page
-            .getByPlaceholder('Enter Village / Town / City')
-            .fill(data['Village / Town / City']);
+        // Village / Town / City
+        if (data['Village / Town / City']) {
+            await this.page
+                .getByPlaceholder('Enter Village / Town / City')
+                .fill(data['Village / Town / City']);
+        }
 
-        await this.page
-            .getByPlaceholder('Enter zip code')
-            .fill(data['Pincode']);
+        // Physical Address
+        if (data['Physical Address']) {
+            await this.page
+                .getByPlaceholder('Enter physical address')
+                .fill(data['Physical Address']);
+        }
 
-        await this.page
-            .getByPlaceholder('Enter physical address')
-            .fill(data['Physical Address']);
+        // Postal Address
+        if (data['Postal Address']) {
+            await this.page
+                .getByPlaceholder('Enter postal address')
+                .fill(data['Postal Address']);
+        }
 
-        await this.page
-            .getByPlaceholder('Enter postal address')
-            .fill(data['Postal Address']);
+        // Duration of Stay
+        if (data['Duration of Stay (years)']) {
+            await this.page
+                .getByPlaceholder('Enter years of stay')
+                .fill(data['Duration of Stay (years)']);
+        }
 
-        await this.page
-            .getByPlaceholder('Enter years of stay')
-            .fill(data['Duration of Stay (years)']);
+        // Region
+        if (data['Region']) {
+            await this.page
+                .getByPlaceholder('Type region name')
+                .fill(data['Region']);
+        }
 
-        await this.page
-            .getByPlaceholder('Type region name')
-            .fill(data['Region']);
+        // Pincode is not available in the current UI.
+
+        console.log('Commercial Address Information completed.');
     }
+
 
     // =========================================================
     // COMMERCIAL EMPLOYMENT & BANKING
@@ -1122,28 +1298,47 @@ export class PolicyholderProfilePage {
     async enterCommercialEmploymentAndBankingInformation(
         data: Record<string, string>
     ): Promise<void> {
-        await this.page
-            .getByPlaceholder('Enter bank name')
-            .fill(data['Bank Name']);
+        console.log('Entering Commercial Employment & Banking Information...');
 
-        await this.page
-            .getByPlaceholder('Enter branch name')
-            .fill(data['Branch Name']);
+        // Bank Name
+        if (data['Bank Name']) {
+            await this.page
+                .getByPlaceholder('Enter bank name')
+                .fill(data['Bank Name']);
+        }
 
-        await this.page
-            .getByPlaceholder('Enter bank account number')
-            .fill(data['Account Number']);
+        // Branch Name
+        if (data['Branch Name']) {
+            await this.page
+                .getByPlaceholder('Enter branch name')
+                .fill(data['Branch Name']);
+        }
 
-        await this.page
-            .getByPlaceholder('Enter account holder name')
-            .fill(data['Account Holder Name']);
+        // Account Number
+        if (data['Account Number']) {
+            await this.page
+                .getByPlaceholder('Enter bank account number')
+                .fill(data['Account Number']);
+        }
 
-        await this.page
-            .getByPlaceholder('Enter account type')
-            .fill(data['Account Type']);
+        // Account Holder Name
+        if (data['Account Holder Name']) {
+            await this.page
+                .getByPlaceholder('Enter account holder name')
+                .fill(data['Account Holder Name']);
+        }
 
-        const sourceOfFunds =
-            this.page.getByLabel('Source of Funds');
+        // Account Type
+        if (data['Account Type']) {
+            await this.page
+                .getByPlaceholder('Enter account type')
+                .fill(data['Account Type']);
+        }
+
+        // Source of Funds
+        const sourceOfFunds = this.page
+            .locator('button[role="combobox"]')
+            .filter({ hasText: 'Select source of funds' });
 
         if (data['Source of Funds']) {
             await this.selectDropdownOption(
@@ -1152,8 +1347,10 @@ export class PolicyholderProfilePage {
             );
         }
 
-        const natureOfIncome =
-            this.page.getByLabel('Nature of Income');
+        // Nature of Income
+        const natureOfIncome = this.page
+            .locator('button[role="combobox"]')
+            .filter({ hasText: 'Select nature of income' });
 
         if (data['Nature of Income']) {
             await this.selectDropdownOption(
@@ -1162,9 +1359,14 @@ export class PolicyholderProfilePage {
             );
         }
 
-        await this.page
-            .getByPlaceholder('Enter any additional notes')
-            .fill(data['Notes']);
+        // Notes
+        if (data['Notes']) {
+            await this.page
+                .getByPlaceholder('Enter any additional notes')
+                .fill(data['Notes']);
+        }
+
+        console.log('Commercial Employment & Banking Information completed.');
     }
 
     // =========================================================
@@ -1176,10 +1378,7 @@ export class PolicyholderProfilePage {
     ): Promise<void> {
         const agent = this.page
             .getByRole('combobox')
-            .filter({
-                hasText:
-                    /Priyanka Kambham|Select Agent/i,
-            })
+            .filter({ hasText: /Priyanka Kambham|Select Agent/i })
             .last();
 
         if (
@@ -1193,12 +1392,15 @@ export class PolicyholderProfilePage {
         }
     }
 
-    async uploadCommercialSupportingDocument(): Promise<void> {
-        const filePath =
-            'test-data/documents/Proposal_Form.pdf';
 
-        const upload =
-            this.page.locator('#file-upload');
+    // =========================================================
+    // COMMERCIAL SUPPORTING DOCUMENT UPLOAD
+    // =========================================================
+
+    async uploadCommercialSupportingDocument(): Promise<void> {
+        const filePath = 'test-data/documents/Proposal_Form.pdf';
+
+        const upload = this.page.locator('#file-upload');
 
         if (await upload.count()) {
             await upload.setInputFiles(filePath);
@@ -1210,24 +1412,19 @@ export class PolicyholderProfilePage {
     // =========================================================
 
     async clickCreatePolicyholder(): Promise<void> {
-    await this.page
-        .getByRole('button', {
-            name: 'Create Policyholder',
-            exact: true,
-        })
-        .click();
+        await this.page
+            .getByRole('button', {
+                name: 'Create Policyholder',
+                exact: true,
+            })
+            .click();
 
-    await this.page.waitForURL(
-        /\/screens\/customers/,
-        {
+        await this.page.waitForURL(/\/screens\/customers/, {
             timeout: 60000,
-        }
-    );
+        });
 
-    console.log(
-        'Navigated to Policyholder list'
-    );
-}
+        console.log('Navigated to Policyholder list');
+    }
 
     // =========================================================
     // VERIFY POLICYHOLDER IN LIST
@@ -1241,11 +1438,9 @@ export class PolicyholderProfilePage {
         );
 
         await expect(
-            this.page
-                .getByText(policyholderName, {
-                    exact: false,
-                })
-                .first()
+            this.page.getByText(policyholderName, {
+                exact: false,
+            }).first()
         ).toBeVisible({
             timeout: 60000,
         });
@@ -1279,9 +1474,7 @@ export class PolicyholderProfilePage {
     ): Promise<void> {
         if (!data) {
             await expect(
-                this.page.getByPlaceholder(
-                    'Enter first name'
-                )
+                this.page.getByPlaceholder('Enter first name')
             ).toBeVisible();
 
             return;
@@ -1289,25 +1482,19 @@ export class PolicyholderProfilePage {
 
         if (data['Fore Name(s)']) {
             await expect(
-                this.page.getByPlaceholder(
-                    'Enter first name'
-                )
+                this.page.getByPlaceholder('Enter first name')
             ).toHaveValue(data['Fore Name(s)']);
         }
 
         if (data['Surname']) {
             await expect(
-                this.page.getByPlaceholder(
-                    'Enter last name'
-                )
+                this.page.getByPlaceholder('Enter last name')
             ).toHaveValue(data['Surname']);
         }
 
         if (data['Email Address']) {
             await expect(
-                this.page.getByPlaceholder(
-                    'Enter email'
-                )
+                this.page.getByPlaceholder('Enter email')
             ).toHaveValue(data['Email Address']);
         }
     }
@@ -1321,9 +1508,7 @@ export class PolicyholderProfilePage {
     ): Promise<void> {
         if (!data) {
             await expect(
-                this.page.getByPlaceholder(
-                    'Enter business name'
-                )
+                this.page.getByPlaceholder('Enter business name')
             ).toBeVisible();
 
             return;
@@ -1331,30 +1516,20 @@ export class PolicyholderProfilePage {
 
         if (data['Business Name']) {
             await expect(
-                this.page.getByPlaceholder(
-                    'Enter business name'
-                )
+                this.page.getByPlaceholder('Enter business name')
             ).toHaveValue(data['Business Name']);
         }
 
         if (data['Registration Number']) {
             await expect(
-                this.page.getByPlaceholder(
-                    'Enter registration number'
-                )
-            ).toHaveValue(
-                data['Registration Number']
-            );
+                this.page.getByPlaceholder('Enter registration number')
+            ).toHaveValue(data['Registration Number']);
         }
 
         if (data['VAT Registration Number']) {
             await expect(
-                this.page.getByPlaceholder(
-                    'Enter VAT registration number'
-                )
-            ).toHaveValue(
-                data['VAT Registration Number']
-            );
+                this.page.getByPlaceholder('Enter VAT registration number')
+            ).toHaveValue(data['VAT Registration Number']);
         }
     }
 
@@ -1376,8 +1551,6 @@ export class PolicyholderProfilePage {
             })
             .click();
 
-        console.log(
-            'Successfully logged out from POSO'
-        );
+        console.log('Successfully logged out from POSO');
     }
 }

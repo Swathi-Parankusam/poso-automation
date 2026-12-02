@@ -316,12 +316,17 @@ export class LoginPage {
             'Waiting for Profile/Account menu...'
         );
 
-        await this.accountMenu.waitFor({
+        const accountMenu = this.page.getByRole('button', {
+            name: 'Account menu',
+            exact: true
+        });
+
+        await accountMenu.waitFor({
             state: 'visible',
             timeout: this.timeout
         });
 
-        await this.accountMenu.click({
+        await accountMenu.click({
             timeout: this.timeout
         });
 

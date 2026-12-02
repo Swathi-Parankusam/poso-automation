@@ -23,8 +23,8 @@ Feature: Tax Configuration Management
             | Tax Rate       | 14.01                                  |
             | Underwriter    | Afritec Life Insurance                 |
             | Product        | All products                           |
-            | Effective From | 17 Nov 2026                            |
-            | Effective To   | 30 Nov 2026                            |
+            | Effective From | 2026-12-02                             |
+            | Effective To   | 2026-12-31                             |
             | Status         | Active                                 |
             | Description    | POSO automation test tax configuration |
 

@@ -1,7 +1,7 @@
 import { Page, Locator, expect } from '@playwright/test';
 
 export class RatingPage {
-  constructor(private readonly page: Page) {}
+  constructor(private readonly page: Page) { }
 
   private readonly timeout = 15000;
 
@@ -11,18 +11,14 @@ export class RatingPage {
 
   private administrationMenu = () =>
     this.page
-      .getByText('Administration', {
-        exact: true,
-      })
+      .getByText('Administration', { exact: true })
       .first();
 
   private ratingMenu = () =>
     this.page
       .locator('button')
       .filter({
-        has: this.page.getByText('Rating', {
-          exact: true,
-        }),
+        has: this.page.getByText('Rating', { exact: true }),
       })
       .first();
 
@@ -103,25 +99,19 @@ export class RatingPage {
   // ============================================================
 
   private async closeOpenDropdown(): Promise<void> {
-    await this.page.keyboard.press('Escape').catch(() => {});
-
+    await this.page.keyboard.press('Escape').catch(() => { });
     await this.page.waitForTimeout(200);
   }
 
   private escapeRegExp(value: string): string {
-    return value.replace(
-      /[.*+?^${}()|[\]\\]/g,
-      '\\$&',
-    );
+    return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   }
 
   // ============================================================
   // LABEL HELPER
   // ============================================================
 
-  private async getLabel(
-    labelText: string,
-  ): Promise<Locator> {
+  private async getLabel(labelText: string): Promise<Locator> {
     const exactLabel = this.page
       .locator('label')
       .filter({
@@ -132,21 +122,14 @@ export class RatingPage {
       })
       .first();
 
-    if (
-      await exactLabel
-        .isVisible()
-        .catch(() => false)
-    ) {
+    if (await exactLabel.isVisible().catch(() => false)) {
       return exactLabel;
     }
 
     const flexibleLabel = this.page
       .locator('label')
       .filter({
-        hasText: new RegExp(
-          this.escapeRegExp(labelText),
-          'i',
-        ),
+        hasText: new RegExp(this.escapeRegExp(labelText), 'i'),
       })
       .first();
 
@@ -166,42 +149,27 @@ export class RatingPage {
     labelText: string,
     controlType?: 'combobox' | 'date' | 'input',
   ): Promise<Locator> {
-    const label =
-      await this.getLabel(labelText);
+    const label = await this.getLabel(labelText);
+    const controlId = await label.getAttribute('for');
 
-    const controlId =
-      await label.getAttribute('for');
-
-    // ==========================================================
-    // PRIMARY - LABEL "FOR" ATTRIBUTE
-    // ==========================================================
+    // PRIMARY - LABEL FOR ATTRIBUTE
 
     if (controlId) {
       let control: Locator;
 
       if (controlType === 'combobox') {
         control = this.page
-          .locator(
-            `button[role="combobox"][id="${controlId}"]`,
-          )
+          .locator(`button[role="combobox"][id="${controlId}"]`)
           .first();
 
-        if (
-          !(await control
-            .count()
-            .catch(() => 0))
-        ) {
+        if (!(await control.count().catch(() => 0))) {
           control = this.page
-            .locator(
-              `[id="${controlId}"][role="combobox"]`,
-            )
+            .locator(`[id="${controlId}"][role="combobox"]`)
             .first();
         }
       } else if (controlType === 'date') {
         control = this.page
-          .locator(
-            `input[type="date"][id="${controlId}"]`,
-          )
+          .locator(`input[type="date"][id="${controlId}"]`)
           .first();
       } else {
         control = this.page
@@ -209,75 +177,47 @@ export class RatingPage {
           .first();
       }
 
-      if (
-        await control
-          .count()
-          .catch(() => 0)
-      ) {
+      if (await control.count().catch(() => 0)) {
         await control.waitFor({
           state: 'visible',
           timeout: this.timeout,
         });
-
         return control;
       }
     }
 
-    // ==========================================================
     // FALLBACK 1 - PARENT
-    // ==========================================================
 
-    const parent =
-      label.locator('xpath=..');
+    const parent = label.locator('xpath=..');
 
     let control: Locator;
 
     if (controlType === 'combobox') {
-      control = parent
-        .locator('button[role="combobox"]')
-        .first();
+      control = parent.locator('button[role="combobox"]').first();
     } else if (controlType === 'date') {
-      control = parent
-        .locator('input[type="date"]')
-        .first();
+      control = parent.locator('input[type="date"]').first();
     } else {
-      control = parent
-        .locator('input, textarea')
-        .first();
+      control = parent.locator('input, textarea').first();
     }
 
-    if (
-      await control
-        .count()
-        .catch(() => 0)
-    ) {
+    if (await control.count().catch(() => 0)) {
       await control.waitFor({
         state: 'visible',
         timeout: this.timeout,
       });
-
       return control;
     }
 
-    // ==========================================================
     // FALLBACK 2 - GRANDPARENT
-    // ==========================================================
 
-    const grandParent =
-      label.locator('xpath=../..');
+    const grandParent = label.locator('xpath=../..');
 
     if (controlType === 'combobox') {
-      control = grandParent
-        .locator('button[role="combobox"]')
-        .first();
+      control = grandParent.locator('button[role="combobox"]').first();
     } else if (controlType === 'date') {
-      control = grandParent
-        .locator('input[type="date"]')
-        .first();
+      control = grandParent.locator('input[type="date"]').first();
     } else {
-      control = grandParent
-        .locator('input, textarea')
-        .first();
+      control = grandParent.locator('input, textarea').first();
     }
 
     await control.waitFor({
@@ -295,11 +235,10 @@ export class RatingPage {
   private async waitForDropdownEnabled(
     labelText: string,
   ): Promise<Locator> {
-    const dropdown =
-      await this.getControlByLabel(
-        labelText,
-        'combobox',
-      );
+    const dropdown = await this.getControlByLabel(
+      labelText,
+      'combobox',
+    );
 
     await dropdown.waitFor({
       state: 'visible',
@@ -317,9 +256,7 @@ export class RatingPage {
   // OPTION HELPERS
   // ============================================================
 
-  private getVisibleOption(
-    value: string,
-  ): Locator {
+  private getVisibleOption(value: string): Locator {
     return this.page
       .locator(
         [
@@ -337,17 +274,10 @@ export class RatingPage {
       .first();
   }
 
-  private async findVisibleOption(
-    value: string,
-  ): Promise<Locator> {
-    const exactOption =
-      this.getVisibleOption(value);
+  private async findVisibleOption(value: string): Promise<Locator> {
+    const exactOption = this.getVisibleOption(value);
 
-    if (
-      await exactOption
-        .isVisible()
-        .catch(() => false)
-    ) {
+    if (await exactOption.isVisible().catch(() => false)) {
       return exactOption;
     }
 
@@ -360,10 +290,7 @@ export class RatingPage {
         ].join(', '),
       )
       .filter({
-        hasText: new RegExp(
-          this.escapeRegExp(value),
-          'i',
-        ),
+        hasText: new RegExp(this.escapeRegExp(value), 'i'),
       })
       .first();
 
@@ -395,7 +322,6 @@ export class RatingPage {
     });
 
     await this.closeOpenDropdown();
-
     await dropdown.click();
 
     const optionContainer = this.page
@@ -413,11 +339,9 @@ export class RatingPage {
       timeout: this.timeout,
     });
 
-    const option =
-      await this.findVisibleOption(value);
+    const option = await this.findVisibleOption(value);
 
     await option.scrollIntoViewIfNeeded();
-
     await option.click();
 
     await this.page.waitForTimeout(500);
@@ -431,15 +355,9 @@ export class RatingPage {
     labelText: string,
     value: string,
   ): Promise<void> {
-    const dropdown =
-      await this.waitForDropdownEnabled(
-        labelText,
-      );
+    const dropdown = await this.waitForDropdownEnabled(labelText);
 
-    await this.selectDropdown(
-      dropdown,
-      value,
-    );
+    await this.selectDropdown(dropdown, value);
   }
 
   // ============================================================
@@ -449,23 +367,15 @@ export class RatingPage {
   private async getCriteriaDropdown(
     labelText: string,
   ): Promise<Locator> {
-    const label =
-      await this.getLabel(labelText);
-
-    const parent =
-      label.locator('xpath=..');
+    const label = await this.getLabel(labelText);
+    const parent = label.locator('xpath=..');
 
     let dropdown = parent
       .locator('button[role="combobox"]')
       .first();
 
-    if (
-      !(await dropdown
-        .count()
-        .catch(() => 0))
-    ) {
-      const grandParent =
-        label.locator('xpath=../..');
+    if (!(await dropdown.count().catch(() => 0))) {
+      const grandParent = label.locator('xpath=../..');
 
       dropdown = grandParent
         .locator('button[role="combobox"]')
@@ -484,34 +394,24 @@ export class RatingPage {
     labelText: string,
     value: string,
   ): Promise<void> {
-    const dropdown =
-      await this.getCriteriaDropdown(labelText);
+    const dropdown = await this.getCriteriaDropdown(labelText);
 
     await dropdown.scrollIntoViewIfNeeded();
 
     const selectedValue = dropdown
-      .getByText(value, {
-        exact: true,
-      })
+      .getByText(value, { exact: true })
       .first();
 
-    if (
-      await selectedValue
-        .isVisible()
-        .catch(() => false)
-    ) {
+    if (await selectedValue.isVisible().catch(() => false)) {
       return;
     }
 
     await this.closeOpenDropdown();
-
     await dropdown.click();
 
-    const option =
-      await this.findVisibleOption(value);
+    const option = await this.findVisibleOption(value);
 
     await option.scrollIntoViewIfNeeded();
-
     await option.click();
 
     await this.page.waitForTimeout(400);
@@ -526,9 +426,7 @@ export class RatingPage {
     value: string,
   ): Promise<void> {
     const input = this.page
-      .getByPlaceholder(placeholder, {
-        exact: true,
-      })
+      .getByPlaceholder(placeholder, { exact: true })
       .first();
 
     await input.waitFor({
@@ -543,21 +441,12 @@ export class RatingPage {
     labelText: string,
     value: string,
   ): Promise<void> {
-    const label =
-      await this.getLabel(labelText);
+    const label = await this.getLabel(labelText);
+    const parent = label.locator('xpath=..');
 
-    const parent =
-      label.locator('xpath=..');
+    let input = parent.locator('input').first();
 
-    let input = parent
-      .locator('input')
-      .first();
-
-    if (
-      !(await input
-        .count()
-        .catch(() => 0))
-    ) {
+    if (!(await input.count().catch(() => 0))) {
       input = label
         .locator('xpath=../..')
         .locator('input')
@@ -573,28 +462,21 @@ export class RatingPage {
   }
 
   // ============================================================
-  // DATE HELPER
+  // DATE HELPER (STI - UNCHANGED)
   // ============================================================
 
   private async setDate(
     labelText: string,
     dateValue: string,
   ): Promise<void> {
-    const label =
-      await this.getLabel(labelText);
-
-    const parent =
-      label.locator('xpath=..');
+    const label = await this.getLabel(labelText);
+    const parent = label.locator('xpath=..');
 
     let dateInput = parent
       .locator('input[type="date"]')
       .first();
 
-    if (
-      !(await dateInput
-        .count()
-        .catch(() => 0))
-    ) {
+    if (!(await dateInput.count().catch(() => 0))) {
       dateInput = label
         .locator('xpath=../..')
         .locator('input[type="date"]')
@@ -608,36 +490,25 @@ export class RatingPage {
 
     await dateInput.evaluate(
       (element, value) => {
-        const input =
-          element as HTMLInputElement;
+        const input = element as HTMLInputElement;
 
-        const nativeSetter =
-          Object.getOwnPropertyDescriptor(
-            HTMLInputElement.prototype,
-            'value',
-          )?.set;
+        const nativeSetter = Object.getOwnPropertyDescriptor(
+          HTMLInputElement.prototype,
+          'value',
+        )?.set;
 
-        nativeSetter?.call(
-          input,
-          value,
+        nativeSetter?.call(input, value);
+
+        input.dispatchEvent(
+          new Event('input', { bubbles: true }),
         );
 
         input.dispatchEvent(
-          new Event('input', {
-            bubbles: true,
-          }),
+          new Event('change', { bubbles: true }),
         );
 
         input.dispatchEvent(
-          new Event('change', {
-            bubbles: true,
-          }),
-        );
-
-        input.dispatchEvent(
-          new Event('blur', {
-            bubbles: true,
-          }),
+          new Event('blur', { bubbles: true }),
         );
       },
       dateValue,
@@ -651,25 +522,21 @@ export class RatingPage {
   // ============================================================
 
   async navigateToRating(): Promise<void> {
-    const administration =
-      this.administrationMenu();
+    const administration = this.administrationMenu();
 
     await administration.waitFor({
       state: 'visible',
       timeout: this.timeout,
     });
 
-    const rating =
-      this.ratingMenu();
+    const rating = this.ratingMenu();
 
-    const isRatingVisible =
-      await rating
-        .isVisible()
-        .catch(() => false);
+    const isRatingVisible = await rating
+      .isVisible()
+      .catch(() => false);
 
     if (!isRatingVisible) {
       await administration.click();
-
       await this.page.waitForTimeout(500);
     }
 
@@ -679,13 +546,11 @@ export class RatingPage {
     });
 
     await rating.click();
-
     await this.page.waitForTimeout(500);
   }
 
   async selectShortTermRating(): Promise<void> {
-    const shortTermRating =
-      this.shortTermRatingLink();
+    const shortTermRating = this.shortTermRatingLink();
 
     await shortTermRating.waitFor({
       state: 'visible',
@@ -694,16 +559,13 @@ export class RatingPage {
 
     await shortTermRating.click();
 
-    await expect(
-      this.baseRatesHeading(),
-    ).toBeVisible({
+    await expect(this.baseRatesHeading()).toBeVisible({
       timeout: this.timeout,
     });
   }
 
   async selectLongTermRating(): Promise<void> {
-    const longTermRating =
-      this.longTermRatingLink();
+    const longTermRating = this.longTermRatingLink();
 
     await longTermRating.waitFor({
       state: 'visible',
@@ -712,9 +574,7 @@ export class RatingPage {
 
     await longTermRating.click();
 
-    await expect(
-      this.longTermRatingHeading(),
-    ).toBeVisible({
+    await expect(this.longTermRatingHeading()).toBeVisible({
       timeout: this.timeout,
     });
   }
@@ -724,8 +584,7 @@ export class RatingPage {
   // ============================================================
 
   async clickNewBaseRate(): Promise<void> {
-    const button =
-      this.newBaseRateButton();
+    const button = this.newBaseRateButton();
 
     await button.waitFor({
       state: 'visible',
@@ -733,16 +592,87 @@ export class RatingPage {
     });
 
     await button.click();
-
     await this.page.waitForTimeout(500);
+  }
+
+  // ============================================================
+  // SHORT TERM - GENDER DROPDOWN
+  // ============================================================
+
+  private async selectShortTermGender(
+    gender: string,
+  ): Promise<void> {
+    console.log(`RATING: Locating Gender dropdown - ${gender}`);
+
+    const genderLabel = this.page
+      .locator('label')
+      .filter({
+        hasText: /^Gender$/i,
+      })
+      .first();
+
+    await genderLabel.waitFor({
+      state: 'visible',
+      timeout: 10000,
+    });
+
+    console.log('RATING: Gender label found');
+
+    let genderDropdown = genderLabel
+      .locator('xpath=..')
+      .locator('button[role="combobox"]')
+      .first();
+
+    if (!(await genderDropdown.count())) {
+      genderDropdown = genderLabel
+        .locator('xpath=../..')
+        .locator('button[role="combobox"]')
+        .first();
+    }
+
+    await genderDropdown.waitFor({
+      state: 'visible',
+      timeout: 10000,
+    });
+
+    console.log('RATING: Gender dropdown located');
+
+    await expect(genderDropdown).toBeEnabled({
+      timeout: 10000,
+    });
+
+    await genderDropdown.scrollIntoViewIfNeeded();
+    await genderDropdown.click();
+
+    console.log('RATING: Gender dropdown opened');
+
+    const genderOption = this.page
+      .locator('[role="option"]:visible')
+      .filter({
+        hasText: new RegExp(
+          `^${this.escapeRegExp(gender)}$`,
+          'i',
+        ),
+      })
+      .first();
+
+    await genderOption.waitFor({
+      state: 'visible',
+      timeout: 10000,
+    });
+
+    console.log(`RATING: Gender option found - ${gender}`);
+
+    await genderOption.click();
+    await this.page.waitForTimeout(300);
+
+    console.log(`RATING: Gender selected successfully - ${gender}`);
   }
 
   async enterShortTermBaseRateDetails(
     data: Record<string, string>,
   ): Promise<void> {
-    // ==========================================================
     // UNDERWRITER
-    // ==========================================================
 
     if (data.underwriter) {
       await this.selectDropdownByLabel(
@@ -753,51 +683,32 @@ export class RatingPage {
       await this.page.waitForTimeout(700);
     }
 
-    // ==========================================================
     // PRODUCT - DEPENDS ON UNDERWRITER
-    // ==========================================================
 
     if (data.product) {
-      const productDropdown =
-        await this.waitForDropdownEnabled(
-          'Product',
-        );
-
-      await this.selectDropdown(
-        productDropdown,
-        data.product,
+      const productDropdown = await this.waitForDropdownEnabled(
+        'Product',
       );
 
+      await this.selectDropdown(productDropdown, data.product);
       await this.page.waitForTimeout(700);
     }
 
-    // ==========================================================
     // COVERAGE - DEPENDS ON PRODUCT
-    // ==========================================================
 
     if (data.coverage) {
-      const coverageDropdown =
-        await this.waitForDropdownEnabled(
-          'Coverage',
-        );
-
-      await this.selectDropdown(
-        coverageDropdown,
-        data.coverage,
+      const coverageDropdown = await this.waitForDropdownEnabled(
+        'Coverage',
       );
 
+      await this.selectDropdown(coverageDropdown, data.coverage);
       await this.page.waitForTimeout(500);
     }
 
-    // ==========================================================
     // RATING ZONE
-    // ==========================================================
 
     if (data.ratingZone) {
-      await this.fillInput(
-        'Enter Rating Zone',
-        data.ratingZone,
-      );
+      await this.fillInput('Enter Rating Zone', data.ratingZone);
     }
 
     if (data.sumInsuredFrom) {
@@ -815,24 +726,15 @@ export class RatingPage {
     }
 
     if (data.ratePercent) {
-      await this.fillInput(
-        'Enter Rate Percent',
-        data.ratePercent,
-      );
+      await this.fillInput('Enter Rate Percent', data.ratePercent);
     }
 
     if (data.rateValue) {
-      await this.fillInput(
-        'Enter Rate Value',
-        data.rateValue,
-      );
+      await this.fillInput('Enter Rate Value', data.rateValue);
     }
 
     if (data.policyTerm) {
-      await this.fillInput(
-        'Enter Policy Term',
-        data.policyTerm,
-      );
+      await this.fillInput('Enter Policy Term', data.policyTerm);
     }
 
     if (data.paymentFrequency) {
@@ -843,42 +745,32 @@ export class RatingPage {
     }
 
     if (data.make) {
-      await this.fillInput(
-        'Enter Make',
-        data.make,
-      );
+      await this.fillInput('Enter Make', data.make);
     }
 
     if (data.engineSize) {
-      await this.fillInput(
-        'Enter Engine Size',
-        data.engineSize,
-      );
+      await this.fillInput('Enter Engine Size', data.engineSize);
     }
 
-    // ==========================================================
     // VEHICLE ORIGIN
-    // ==========================================================
 
     if (data.vehicleOrigin) {
-      const vehicleOriginLabel =
-        this.page
-          .locator('label')
-          .filter({
-            hasText: /Vehicle Origin/i,
-          })
-          .first();
+      const vehicleOriginLabel = this.page
+        .locator('label')
+        .filter({
+          hasText: /Vehicle Origin/i,
+        })
+        .first();
 
       await vehicleOriginLabel.waitFor({
         state: 'visible',
         timeout: this.timeout,
       });
 
-      const vehicleOriginDropdown =
-        vehicleOriginLabel
-          .locator('xpath=..')
-          .locator('button[role="combobox"]')
-          .first();
+      const vehicleOriginDropdown = vehicleOriginLabel
+        .locator('xpath=..')
+        .locator('button[role="combobox"]')
+        .first();
 
       await vehicleOriginDropdown.waitFor({
         state: 'visible',
@@ -892,10 +784,7 @@ export class RatingPage {
     }
 
     if (data.minimumPremium) {
-      await this.fillInput(
-        'e.g. 2500',
-        data.minimumPremium,
-      );
+      await this.fillInput('e.g. 2500', data.minimumPremium);
     }
 
     if (data.basicExcess) {
@@ -906,44 +795,34 @@ export class RatingPage {
     }
 
     if (data.excessMinimum) {
-      await this.fillInput(
-        'e.g. 3000',
-        data.excessMinimum,
-      );
+      await this.fillInput('e.g. 3000', data.excessMinimum);
     }
 
     if (data.excessMinimumUpper) {
-      await this.fillInput(
-        'Optional',
-        data.excessMinimumUpper,
-      );
+      await this.fillInput('Optional', data.excessMinimumUpper);
     }
 
     if (data.startDate) {
-      await this.setDate(
-        'Start Date',
-        data.startDate,
-      );
+      await this.setDate('Start Date', data.startDate);
     }
 
     if (data.endDate) {
-      await this.setDate(
-        'End Date',
-        data.endDate,
-      );
+      await this.setDate('End Date', data.endDate);
     }
 
+    // GENDER
+
     if (data.gender) {
-      await this.selectDropdownByLabel(
-        'Gender',
-        data.gender,
-      );
+      console.log('RATING SHORT TERM: Starting Gender selection');
+
+      await this.selectShortTermGender(data.gender);
+
+      console.log('RATING SHORT TERM: Gender completed');
     }
   }
 
   async clickCreateBaseRate(): Promise<void> {
-    const button =
-      this.createBaseRateButton();
+    const button = this.createBaseRateButton();
 
     await button.waitFor({
       state: 'visible',
@@ -951,16 +830,13 @@ export class RatingPage {
     });
 
     await button.scrollIntoViewIfNeeded();
-
     await button.click();
 
     await this.page.waitForTimeout(700);
   }
 
   async verifyShortTermBaseRateCreated(): Promise<void> {
-    await expect(
-      this.baseRatesHeading(),
-    ).toBeVisible({
+    await expect(this.baseRatesHeading()).toBeVisible({
       timeout: this.timeout,
     });
   }
@@ -970,8 +846,7 @@ export class RatingPage {
   // ============================================================
 
   async clickAddRating(): Promise<void> {
-    const button =
-      this.addRatingButton();
+    const button = this.addRatingButton();
 
     await button.waitFor({
       state: 'visible',
@@ -979,7 +854,6 @@ export class RatingPage {
     });
 
     await button.click();
-
     await this.page.waitForTimeout(700);
   }
 
@@ -1000,16 +874,11 @@ export class RatingPage {
     // PRODUCT - DEPENDS ON UNDERWRITER
 
     if (data.product) {
-      const productDropdown =
-        await this.waitForDropdownEnabled(
-          'Product',
-        );
-
-      await this.selectDropdown(
-        productDropdown,
-        data.product,
+      const productDropdown = await this.waitForDropdownEnabled(
+        'Product',
       );
 
+      await this.selectDropdown(productDropdown, data.product);
       await this.page.waitForTimeout(700);
     }
 
@@ -1034,7 +903,7 @@ export class RatingPage {
     // EFFECTIVE FROM
 
     if (data.effectiveFrom) {
-      await this.setDate(
+      await this.setLongTermCalendarDate(
         'Effective From',
         data.effectiveFrom,
       );
@@ -1043,11 +912,178 @@ export class RatingPage {
     // EFFECTIVE TO
 
     if (data.effectiveTo) {
-      await this.setDate(
+      await this.setLongTermCalendarDate(
         'Effective To',
         data.effectiveTo,
       );
     }
+  }
+
+  // ============================================================
+  // LONG TERM - CALENDAR DATE PICKER
+  // ============================================================
+
+  private async setLongTermCalendarDate(
+    labelText: string,
+    dateValue: string,
+  ): Promise<void> {
+    console.log(`LTI DATE: Starting ${labelText} - ${dateValue}`);
+
+    // LOCATE EXACT LABEL
+
+    const label = await this.getLabel(labelText);
+
+    // LOCATE DATE PICKER TRIGGER
+    // DOM: div[role="button"][aria-label="Choose date"]
+
+    const fieldContainer = label.locator('xpath=..');
+
+    const trigger = fieldContainer.locator(
+      '[role="button"][aria-label="Choose date"]',
+    );
+
+    await trigger.waitFor({
+      state: 'visible',
+      timeout: this.timeout,
+    });
+
+    await trigger.scrollIntoViewIfNeeded();
+
+    // GET THE UNIQUE CALENDAR DIALOG ID
+
+    const popupId = await trigger.getAttribute('aria-controls');
+
+    if (!popupId) {
+      throw new Error(
+        `${labelText}: Calendar trigger is missing aria-controls`,
+      );
+    }
+
+    await trigger.click();
+
+    console.log(`LTI DATE: ${labelText} calendar opened`);
+
+    // LOCATE THE SPECIFIC CALENDAR DIALOG
+
+    const calendar = this.page.locator(
+      `[role="dialog"][id="${popupId}"]`,
+    );
+
+    await calendar.waitFor({
+      state: 'visible',
+      timeout: this.timeout,
+    });
+
+    // LOCATE MONTH AND YEAR LISTBOXES INSIDE THIS DIALOG
+
+    const monthList = calendar.locator(
+      'div[role="listbox"][aria-label="Month"]',
+    );
+
+    const yearList = calendar.locator(
+      'div[role="listbox"][aria-label="Year"]',
+    );
+
+    await monthList.waitFor({
+      state: 'visible',
+      timeout: this.timeout,
+    });
+
+    await yearList.waitFor({
+      state: 'visible',
+      timeout: this.timeout,
+    });
+
+    console.log('LTI DATE: Month/year chooser detected');
+
+    // PARSE DATE
+    // Expected format: YYYY-MM-DD
+
+    const [year, month, day] = dateValue.split('-');
+
+    const monthNames = [
+      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+    ];
+
+    const monthName = monthNames[Number(month) - 1];
+
+    if (
+      !monthName ||
+      !year ||
+      !day ||
+      !/^\d{4}-\d{2}-\d{2}$/.test(dateValue)
+    ) {
+      throw new Error(
+        `Invalid date format: ${dateValue}. Expected YYYY-MM-DD`,
+      );
+    }
+
+    // SELECT MONTH
+
+    const monthOption = monthList.getByRole('option', {
+      name: monthName,
+      exact: true,
+    });
+
+    await monthOption.waitFor({
+      state: 'visible',
+      timeout: this.timeout,
+    });
+
+    await monthOption.click();
+
+    console.log(`LTI DATE: Month selected - ${monthName}`);
+
+    // SELECT YEAR
+
+    const yearOption = yearList.getByRole('option', {
+      name: year,
+      exact: true,
+    });
+
+    await yearOption.waitFor({
+      state: 'visible',
+      timeout: this.timeout,
+    });
+
+    await yearOption.click();
+
+    console.log(`LTI DATE: Year selected - ${year}`);
+
+    // SWITCH TO DAY VIEW IF REQUIRED
+
+    const chooseDayButton = calendar.getByRole('button', {
+      name: 'Choose day',
+      exact: true,
+    });
+
+    if (
+      await chooseDayButton.isVisible().catch(() => false)
+    ) {
+      await chooseDayButton.click();
+    }
+
+    console.log('LTI DATE: Day view opened');
+
+    // SELECT EXACT DATE
+
+    const exactDateButton = calendar.locator(
+      `button[data-day="${dateValue}"]`,
+    );
+
+    await exactDateButton.waitFor({
+      state: 'visible',
+      timeout: this.timeout,
+    });
+
+    await exactDateButton.click();
+
+    console.log(
+      `LTI DATE: ${labelText} selected successfully - ${dateValue}`,
+    );
+
+    await this.page.waitForTimeout(300);
   }
 
   // ============================================================
@@ -1057,12 +1093,11 @@ export class RatingPage {
   async clickNext(): Promise<void> {
     await this.closeOpenDropdown();
 
-    const nextButton =
-      this.page
-        .getByRole('button', {
-          name: /^Next/i,
-        })
-        .last();
+    const nextButton = this.page
+      .getByRole('button', {
+        name: /^Next/i,
+      })
+      .last();
 
     await nextButton.waitFor({
       state: 'visible',
@@ -1087,45 +1122,30 @@ export class RatingPage {
   async enterLifeCoverRatingCriteria(): Promise<void> {
     // GENDER
 
-    await this.selectCriteriaDropdown(
-      'Gender',
-      'Male',
-    );
-
-    await this.selectCriteriaDropdown(
-      'Gender',
-      'Female',
-    );
+    await this.selectCriteriaDropdown('Gender', 'Male');
+    await this.selectCriteriaDropdown('Gender', 'Female');
 
     // AGE RANGE
 
     await this.page
-      .getByPlaceholder('18', {
-        exact: true,
-      })
+      .getByPlaceholder('18', { exact: true })
       .first()
       .fill('18');
 
     await this.page
-      .getByPlaceholder('65', {
-        exact: true,
-      })
+      .getByPlaceholder('65', { exact: true })
       .first()
       .fill('65');
 
     // COVER AMOUNT RANGE
 
     await this.page
-      .getByPlaceholder('50000', {
-        exact: true,
-      })
+      .getByPlaceholder('50000', { exact: true })
       .first()
       .fill('50000');
 
     await this.page
-      .getByPlaceholder('5000000', {
-        exact: true,
-      })
+      .getByPlaceholder('5000000', { exact: true })
       .first()
       .fill('5000000');
 
@@ -1206,11 +1226,10 @@ export class RatingPage {
   ): Promise<void> {
     await this.closeOpenDropdown();
 
-    const addRateButton =
-      this.page.getByRole('button', {
-        name: 'Add Rate',
-        exact: true,
-      });
+    const addRateButton = this.page.getByRole('button', {
+      name: 'Add Rate',
+      exact: true,
+    });
 
     await addRateButton.waitFor({
       state: 'visible',
@@ -1218,28 +1237,23 @@ export class RatingPage {
     });
 
     await addRateButton.scrollIntoViewIfNeeded();
-
     await addRateButton.click();
 
     await this.page.waitForTimeout(500);
 
-    const row =
-      this.page
-        .locator('tbody tr')
-        .filter({
-          has: this.page.locator(
-            'button[role="combobox"]',
-          ),
-        })
-        .last();
+    const row = this.page
+      .locator('tbody tr')
+      .filter({
+        has: this.page.locator('button[role="combobox"]'),
+      })
+      .last();
 
     await row.waitFor({
       state: 'visible',
       timeout: this.timeout,
     });
 
-    const dropdowns =
-      row.getByRole('combobox');
+    const dropdowns = row.getByRole('combobox');
 
     // GENDER
 
@@ -1254,17 +1268,13 @@ export class RatingPage {
 
     if (data.ageFrom) {
       await row
-        .getByPlaceholder('18', {
-          exact: true,
-        })
+        .getByPlaceholder('18', { exact: true })
         .fill(data.ageFrom);
     }
 
     if (data.ageTo) {
       await row
-        .getByPlaceholder('30', {
-          exact: true,
-        })
+        .getByPlaceholder('30', { exact: true })
         .fill(data.ageTo);
     }
 
@@ -1272,17 +1282,13 @@ export class RatingPage {
 
     if (data.coverAmountFrom) {
       await row
-        .getByPlaceholder('50000', {
-          exact: true,
-        })
+        .getByPlaceholder('50000', { exact: true })
         .fill(data.coverAmountFrom);
     }
 
     if (data.coverAmountTo) {
       await row
-        .getByPlaceholder('500000', {
-          exact: true,
-        })
+        .getByPlaceholder('500000', { exact: true })
         .fill(data.coverAmountTo);
     }
 
@@ -1334,25 +1340,19 @@ export class RatingPage {
     // MONTHLY PREMIUM
 
     if (data.monthlyPremium) {
-      const premiumInput =
-        row
-          .getByPlaceholder('0.00', {
-            exact: true,
-          })
-          .first();
+      const premiumInput = row
+        .getByPlaceholder('0.00', { exact: true })
+        .first();
 
       await premiumInput.waitFor({
         state: 'visible',
         timeout: this.timeout,
       });
 
-      await premiumInput.fill(
-        data.monthlyPremium,
-      );
+      await premiumInput.fill(data.monthlyPremium);
     }
 
     await this.closeOpenDropdown();
-
     await this.page.waitForTimeout(300);
   }
 
@@ -1361,29 +1361,18 @@ export class RatingPage {
   // ============================================================
 
   async verifyRatingReview(): Promise<void> {
-    await expect(
-      this.generalInformationHeading(),
-    ).toBeVisible({
+    await expect(this.generalInformationHeading()).toBeVisible({
       timeout: this.timeout,
     });
 
-    await expect(
-      this.ratingCriteriaHeading(),
-    ).toBeVisible({
+    await expect(this.ratingCriteriaHeading()).toBeVisible({
       timeout: this.timeout,
     });
 
-    const lifeCoverRates =
-      this.lifeCoverRatesHeading();
+    const lifeCoverRates = this.lifeCoverRatesHeading();
 
-    if (
-      await lifeCoverRates
-        .isVisible()
-        .catch(() => false)
-    ) {
-      await expect(
-        lifeCoverRates,
-      ).toBeVisible({
+    if (await lifeCoverRates.isVisible().catch(() => false)) {
+      await expect(lifeCoverRates).toBeVisible({
         timeout: this.timeout,
       });
     }
@@ -1392,8 +1381,7 @@ export class RatingPage {
   async clickSaveAndActivate(): Promise<void> {
     await this.closeOpenDropdown();
 
-    const button =
-      this.saveAndActivateButton();
+    const button = this.saveAndActivateButton();
 
     await button.waitFor({
       state: 'visible',
@@ -1412,9 +1400,7 @@ export class RatingPage {
   }
 
   async verifyLongTermRatingCreated(): Promise<void> {
-    await expect(
-      this.longTermRatingHeading(),
-    ).toBeVisible({
+    await expect(this.longTermRatingHeading()).toBeVisible({
       timeout: this.timeout,
     });
   }
@@ -1435,8 +1421,7 @@ export class RatingPage {
     });
 
   async openAccountMenu(): Promise<void> {
-    const accountMenu =
-      this.accountMenuButton();
+    const accountMenu = this.accountMenuButton();
 
     await accountMenu.waitFor({
       state: 'visible',
@@ -1444,13 +1429,11 @@ export class RatingPage {
     });
 
     await accountMenu.click();
-
     await this.page.waitForTimeout(300);
   }
 
   async clickSignOut(): Promise<void> {
-    const signOut =
-      this.signOutOption();
+    const signOut = this.signOutOption();
 
     await signOut.waitFor({
       state: 'visible',
@@ -1458,13 +1441,11 @@ export class RatingPage {
     });
 
     await signOut.click();
-
     await this.page.waitForTimeout(500);
   }
 
   async verifyLoggedOut(): Promise<void> {
-    const loginEmail =
-      this.page.locator('#email');
+    const loginEmail = this.page.locator('#email');
 
     await loginEmail.waitFor({
       state: 'visible',
@@ -1473,8 +1454,6 @@ export class RatingPage {
 
     await expect(loginEmail).toBeVisible();
 
-    console.log(
-      'POSO logout completed successfully.',
-    );
+    console.log('POSO logout completed successfully.');
   }
 }

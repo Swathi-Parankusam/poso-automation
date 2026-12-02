@@ -18,29 +18,29 @@ Feature: POSO Policyholder Profile Management
 
         # Identity Details / General Info
         And I enter the Personal policyholder details
-            | Field                     | Value               |
-            | Policyholder Type         | Personal            |
-            | Title                     | Mr                  |
-            | Fore Name(s)              | Tom                 |
-            | Surname                   | Tin                 |
-            | Date of Birth             | 01 Jan 1990         |
-            | Gender                    | Male                |
-            | Mobile                    | +267 75668642       |
-            | Email Address             | tom.tin@example.com |
-            | Marital Status            | Single              |
-            | Nationality               | Botswana            |
-            | Telephone                 | +267 3901234        |
-            | Work Telephone            | +267 3901235        |
-            | Educational Qualification | Masters             |
-            | Annual Income             | 500000              |
-            | Active Status             | Active              |
+            | Field                     | Value                |
+            | Policyholder Type         | Personal             |
+            | Title                     | Mr                   |
+            | Fore Name(s)              | Jack                 |
+            | Surname                   | Tin                  |
+            | Date of Birth             | 1990-01-05           |
+            | Gender                    | Male                 |
+            | Mobile                    | +267 75668692        |
+            | Email Address             | jack.tin@example.com |
+            | Marital Status            | Single               |
+            | Nationality               | Botswana             |
+            | Telephone                 | +267 7901234         |
+            | Work Telephone            | +267 7901235         |
+            | Educational Qualification | Masters              |
+            | Annual Income             | 500000               |
+            | Active Status             | Active               |
 
         # KYC Information
         And I enter the Personal KYC information
             | Field                   | Value       |
             | ID Type                 | National ID |
-            | ID Number               | 711519719   |
-            | Date KYC last completed | 01 Jan 2026 |
+            | ID Number               | 722519718   |
+            | Date KYC last completed | 2026-01-01  |
 
         And I upload the required Personal KYC documents
             | Document Name             | Required |
@@ -109,7 +109,7 @@ Feature: POSO Policyholder Profile Management
             | Commercial Sub-Type           | Corporate Group                    |
             | Business Name                 | POSO Commercial Automation         |
             | Trading Name                  | POSO Automation Trading            |
-            | Registration Number           | REG-2026-001                       |
+            | Registration Number           | REG-2026-005                       |
             | Country of Incorporation      | Botswana                           |
             | VAT Registration Number       | VAT-2026-001                       |
             | Brief Description of Business | Commercial automation test company |
@@ -119,27 +119,26 @@ Feature: POSO Policyholder Profile Management
         And I enter the Commercial contact person details
             | Field                     | Value                   |
             | Title                     | Mr                      |
-            | Fore Name(s)              | John                    |
+            | Fore Name(s)              | James                   |
             | Surname                   | Tom                     |
-            | Date of Birth             | 01 Jan 1990             |
+            | Date of Birth             | 1990-01-05              |
             | Gender                    | Male                    |
-            | Mobile                    | +267 75668642           |
+            | Mobile                    | +267 75668982           |
             | Email Address             | John.tom@commercial.com |
             | Marital Status            | Single                  |
             | Nationality               | Botswana                |
             | ID Type                   | Passport                |
             | Passport Number           | P1234567                |
-            | Country of Issue          | Botswana                |
+            | Country of Issue          | United States           |
             | Capacity/Position         | Manager                 |
-            | Telephone                 | +267 3901234            |
-            | Work Telephone            | +267 3901235            |
+            | Telephone                 | +267 7901234            |
+            | Work Telephone            | +267 7901235            |
             | Educational Qualification | Masters                 |
             | Annual Income             | 500000                  |
 
         And I enter the Commercial KYC information
-            | Field     | Value       |
-            | ID Type   | Passport    |
-            | ID Number | COMPA123456 |
+            | Field          | Value      |
+            | ID Expiry Date | 2027-12-31 |
 
         And I upload all required Commercial KYC documents
 
