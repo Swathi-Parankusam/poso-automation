@@ -40,15 +40,38 @@ function normalizeOption(value: string): string {
 }
 
 function convertDateToInputFormat(date: string): string {
-    const match = date.match(/^(\d{2})-(\d{2})-(\d{4})$/);
+    let day: number;
+    let month: number;
+    let year: number;
 
-    if (!match) {
+    const isoMatch = date.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    const standardMatch = date.match(/^(\d{2})-(\d{2})-(\d{4})$/);
+
+    if (isoMatch) {
+        year = Number(isoMatch[1]);
+        month = Number(isoMatch[2]);
+        day = Number(isoMatch[3]);
+    } else if (standardMatch) {
+        day = Number(standardMatch[1]);
+        month = Number(standardMatch[2]);
+        year = Number(standardMatch[3]);
+    } else {
         throw new Error(
-            `Invalid date: ${date}. Expected DD-MM-YYYY.`
+            `Invalid date: ${date}. Expected DD-MM-YYYY or YYYY-MM-DD.`
         );
     }
 
-    return `${match[3]}-${match[2]}-${match[1]}`;
+    const parsedDate = new Date(Date.UTC(year, month - 1, day));
+
+    if (
+        parsedDate.getUTCFullYear() !== year ||
+        parsedDate.getUTCMonth() !== month - 1 ||
+        parsedDate.getUTCDate() !== day
+    ) {
+        throw new Error(`Invalid calendar date: ${date}.`);
+    }
+
+    return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
 }
 
 // =========================================================
@@ -282,11 +305,9 @@ When(
 // STEP 5: PAYMENT SETTINGS
 // =========================================================
 
-
- 
- // =========================================================
- // STEP 5: PAYMENT SETTINGS - SHORT TERM
- // =========================================================
+// =========================================================
+// STEP 5: PAYMENT SETTINGS - SHORT TERM
+// =========================================================
 
 When(
     'I select the Short Term Payment Settings',
@@ -319,7 +340,7 @@ When(
         await quotesPage.selectPaymentFrequency(
             data['Payment Frequency']
         );
-      
+
     }
 );
 
@@ -337,7 +358,6 @@ When(
         dataTable: DataTable
     ) {
         const quotesPage = getQuotesPage(this);
-        const page = getPage(this);
         const data = getTableValues(dataTable);
 
         const dateOfBirth = data['Date of Birth'];
@@ -361,17 +381,9 @@ When(
         );
 
         // 3. Premium Basis
-        const premiumBasis = page.getByRole('combobox').nth(1);
-
-        if (await premiumBasis.isEnabled()) {
-            await quotesPage.selectPremiumBasis(
-                premiumBasisValue
-            );
-        } else {
-            await expect(premiumBasis).toContainText(
-                premiumBasisValue
-            );
-        }
+        await quotesPage.selectPremiumBasis(
+            premiumBasisValue
+        );
     }
 );
 

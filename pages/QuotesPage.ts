@@ -62,6 +62,287 @@ export class QuotesPage {
                 })
             });
     }
+    // =========================================================
+    // COMMON DATE PICKER METHOD - LONG TERM INSURANCE
+    // =========================================================
+
+    private async selectDateFromCalendar(
+        labelText: string,
+        dateValue: string,
+        scope: Page | Locator = this.page
+    ): Promise<void> {
+        console.log(`DATE: Starting ${labelText} - ${dateValue}`);
+
+        // 1. Validate YYYY-MM-DD format
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(dateValue)) {
+            throw new Error(
+                `Invalid date format: ${dateValue}. Expected YYYY-MM-DD`
+            );
+        }
+
+        const [year, month, day] = dateValue.split('-');
+
+        const numericYear = Number(year);
+        const numericMonth = Number(month);
+        const numericDay = Number(day);
+
+        const validationDate = new Date(
+            Date.UTC(numericYear, numericMonth - 1, numericDay)
+        );
+
+        if (
+            validationDate.getUTCFullYear() !== numericYear ||
+            validationDate.getUTCMonth() !== numericMonth - 1 ||
+            validationDate.getUTCDate() !== numericDay
+        ) {
+            throw new Error(`Invalid calendar date: ${dateValue}`);
+        }
+
+        const monthNames = [
+            'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+            'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
+        ];
+
+        const monthName = monthNames[numericMonth - 1];
+
+        // 2. Locate the correct Date of Birth label
+        const label = scope
+            .locator('label')
+            .filter({
+                hasText: new RegExp(
+                    `^\\s*${this.escapeRegExp(labelText)}\\s*\\*?\\s*$`,
+                    'i'
+                )
+            })
+            .first();
+
+        await label.waitFor({
+            state: 'visible',
+            timeout: 15000
+        });
+
+        // 3. Locate the visible calendar trigger
+        const fieldContainer = label.locator('xpath=..');
+
+        const trigger = fieldContainer.locator(
+            '[role="button"][aria-haspopup="dialog"]'
+        );
+
+        await trigger.waitFor({
+            state: 'visible',
+            timeout: 15000
+        });
+
+        await trigger.scrollIntoViewIfNeeded();
+
+        // Hidden input is used only for final verification
+        const hiddenDateInput = fieldContainer.locator(
+            'input[type="date"]'
+        );
+
+        await expect(hiddenDateInput).toHaveCount(1);
+
+        // 4. Read calendar dialog ID
+        const popupId = await trigger.getAttribute('aria-controls');
+
+        if (!popupId) {
+            throw new Error(
+                `${labelText}: Calendar trigger is missing aria-controls`
+            );
+        }
+
+        // 5. Open calendar
+        await trigger.click();
+
+        console.log(`DATE: ${labelText} calendar opened`);
+
+        const calendar = this.page.locator(
+            `[role="dialog"][id="${popupId}"]`
+        );
+
+        await calendar.waitFor({
+            state: 'visible',
+            timeout: 15000
+        });
+
+        // 6. Locate Month and Year selectors
+        const monthList = calendar.locator(
+            'div[role="listbox"][aria-label="Month"]'
+        );
+
+        const yearList = calendar.locator(
+            'div[role="listbox"][aria-label="Year"]'
+        );
+
+        await monthList.waitFor({
+            state: 'visible',
+            timeout: 15000
+        });
+
+        await yearList.waitFor({
+            state: 'visible',
+            timeout: 15000
+        });
+
+        console.log('DATE: Month/year selector detected');
+
+        // 7. Select target year
+        const yearOption = yearList.getByRole('option', {
+            name: year,
+            exact: true
+        });
+
+        let yearFound = false;
+
+        const MAX_YEAR_NAVIGATION_ATTEMPTS = 100;
+
+        for (
+            let attempt = 0;
+            attempt < MAX_YEAR_NAVIGATION_ATTEMPTS;
+            attempt++
+        ) {
+            if (await yearOption.isVisible().catch(() => false)) {
+                yearFound = true;
+                break;
+            }
+
+            const currentYearOptions =
+                await yearList.getByRole('option').allTextContents();
+
+            const years = currentYearOptions
+                .map(value => Number(value.trim()))
+                .filter(value => Number.isFinite(value));
+
+            if (years.length === 0) {
+                throw new Error(
+                    'DATE: Unable to read the available calendar years.'
+                );
+            }
+
+            const minimumYear = Math.min(...years);
+            const maximumYear = Math.max(...years);
+
+            let navigationButton: Locator;
+
+            if (numericYear < minimumYear) {
+                navigationButton = yearList.getByRole('button', {
+                    name: 'Previous year',
+                    exact: true
+                });
+            } else if (numericYear > maximumYear) {
+                navigationButton = yearList.getByRole('button', {
+                    name: 'Next year',
+                    exact: true
+                });
+            } else {
+                break;
+            }
+
+            const previousRange = currentYearOptions
+                .map(value => value.trim())
+                .join('|');
+
+            await navigationButton.waitFor({
+                state: 'visible',
+                timeout: 10000
+            });
+
+            await navigationButton.click();
+
+            // Wait until the year options change
+            await this.page.waitForFunction(
+                ({ popupId, previousRange }) => {
+                    const dialog = document.querySelector(
+                        `[role="dialog"][id="${popupId}"]`
+                    );
+
+                    const list = dialog?.querySelector(
+                        'div[role="listbox"][aria-label="Year"]'
+                    );
+
+                    const options = Array.from(
+                        list?.querySelectorAll('[role="option"]') ?? []
+                    ).map(element => element.textContent?.trim() ?? '');
+
+                    return (
+                        options.length > 0 &&
+                        options.join('|') !== previousRange
+                    );
+                },
+                {
+                    popupId,
+                    previousRange
+                },
+                {
+                    timeout: 5000
+                }
+            );
+
+            console.log(
+                `DATE: Year navigation attempt ${attempt + 1}`
+            );
+        }
+
+        yearFound = await yearOption.isVisible().catch(() => false);
+
+        if (!yearFound) {
+            throw new Error(
+                `DATE: Target year ${year} was not found in the calendar.`
+            );
+        }
+
+        await yearOption.click();
+
+        console.log(`DATE: Year selected - ${year}`);
+
+        // 8. Select target month
+        const monthOption = monthList.getByRole('option', {
+            name: monthName,
+            exact: true
+        });
+
+        await monthOption.waitFor({
+            state: 'visible',
+            timeout: 15000
+        });
+
+        await monthOption.click();
+
+        console.log(`DATE: Month selected - ${monthName}`);
+
+        // 9. Switch to day view
+        const chooseDayButton = calendar.getByRole('button', {
+            name: 'Choose day',
+            exact: true
+        });
+
+        if (await chooseDayButton.isVisible().catch(() => false)) {
+            await chooseDayButton.click();
+        }
+
+        // 10. Select the exact date
+        const exactDateButton = calendar.locator(
+            `button[data-day="${dateValue}"]`
+        );
+
+        await exactDateButton.waitFor({
+            state: 'visible',
+            timeout: 15000
+        });
+
+        await exactDateButton.click();
+
+        // 11. Verify the selected date using the hidden input
+        await expect(hiddenDateInput).toHaveValue(dateValue, {
+            timeout: 10000
+        });
+
+        console.log(
+            `DATE: ${labelText} selected successfully - ${dateValue}`
+        );
+
+        console.log(`DATE: Completed ${labelText}`);
+    }
 
     // =========================================================
     // COMMON ACTION METHODS
@@ -281,7 +562,7 @@ export class QuotesPage {
 
         await suggestionName.waitFor({
             state: 'visible',
-            timeout: 20000
+            timeout: 45000
         });
 
         const suggestion = suggestionName.locator('xpath=../..');
@@ -404,8 +685,6 @@ export class QuotesPage {
     // =========================================================
     // SHORT TERM PRODUCT SELECTION
     // =========================================================
-
-
 
     async selectShortTermProduct(
         product: string,
@@ -775,25 +1054,13 @@ export class QuotesPage {
     // =========================================================
 
     async enterPrincipalDateOfBirth(date: string): Promise<void> {
-        const dateInput = await this.getElement(
-            'quotes.funeralCover.principal.dateOfBirth',
-            {
-                type: 'xpath',
-                value: '(//input[@type="date"])[1]'
-            }
+        await this.selectDateFromCalendar(
+            'Date of Birth',
+            date
         );
 
-        await dateInput.waitFor({
-            state: 'visible',
-            timeout: 15000
-        });
-
-        await dateInput.fill(date);
-
-        await expect(dateInput).toHaveValue(date);
-
         console.log(
-            `Principal Member Date of Birth entered successfully: ${date}`
+            `Principal Member Date of Birth selected successfully: ${date}`
         );
     }
 
@@ -937,18 +1204,14 @@ export class QuotesPage {
             timeout: 10000
         });
 
-        const dateInput = memberCard.locator(
-            'input[type="date"]'
+        await this.selectDateFromCalendar(
+            'Date of Birth',
+            date,
+            memberCard
         );
 
-        await expect(dateInput).toBeVisible();
-
-        await dateInput.fill(date);
-
-        await expect(dateInput).toHaveValue(date);
-
         console.log(
-            `${memberType} Date of Birth entered successfully: ${date}`
+            `${memberType} Date of Birth selected successfully: ${date}`
         );
     }
 
@@ -1205,6 +1468,8 @@ export class QuotesPage {
         ).toBeVisible();
     }
 
+
+
     async clickCreateQuote(): Promise<void> {
         await this.clickElement(
             'quotes.review.createQuote',
@@ -1215,16 +1480,24 @@ export class QuotesPage {
             }
         );
 
+        // Wait until the application navigates to the Quotes list.
+        await expect(this.page).toHaveURL(
+            /\/screens\/quotes$/,
+            { timeout: 30000 }
+        );
+
+        // Verify that the Quotes list page is available.
         await expect(
-            this.page.getByRole('heading', {
-                name: 'Quotes',
+            this.page.getByRole('button', {
+                name: 'New Quote',
                 exact: true
             })
-        ).toBeVisible({ timeout: 20000 });
+        ).toBeVisible({ timeout: 30000 });
 
-        console.log('Quote created successfully');
+        console.log(
+            'Short Term Quote created successfully. Quotes list displayed.'
+        );
     }
-
 
     async verifyLongTermReviewDetails(): Promise<void> {
         // Verify Review page heading

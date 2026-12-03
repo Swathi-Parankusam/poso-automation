@@ -18,8 +18,8 @@ Feature: Quotes Management
 
         # Step 1: Policyholder Details
         And I select the Policyholder details
-            | Field             | Value           |
-            | Policyholder/Lead | Anna Turner    |
+            | Field             | Value    |
+            | Policyholder/Lead | Jack Tin |
 
         And I click on Next
 
@@ -102,8 +102,8 @@ Feature: Quotes Management
 
         # Step 1: Policyholder Details
         And I select the Policyholder details
-            | Field             | Value           |
-            | Policyholder/Lead | John Automation |
+            | Field             | Value      |
+            | Policyholder/Lead | Tim Parker |
 
         And I click on Next
 
@@ -111,7 +111,7 @@ Feature: Quotes Management
         And I select the Product Category details
             | Field         | Value                   |
             | Main Category | Long Term Products(LTI) |
-            | Sub Category  | Retail(RTL)             |
+            | Sub Category  | Retail(RL)              |
             | Product Group | Funeral(FL)             |
 
         And I click on Next
@@ -129,7 +129,7 @@ Feature: Quotes Management
 
         And I add Principal Member details
             | Field          | Value              |
-            | Date of Birth  | 18-11-1975         |
+            | Date of Birth  | 1975-11-18         |
             | Benefit Option | Option 1 – P15,000 |
             | Premium Basis  | Family             |
 
@@ -146,7 +146,7 @@ Feature: Quotes Management
         And I add Child details
             | Field         | Value            |
             | Full Name     | POSO Test Child  |
-            | Date of Birth | 18-11-2020       |
+            | Date of Birth | 2020-11-18       |
             | Relationship  | Biological child |
 
         And I select the "Full-time student" checkbox
@@ -156,7 +156,7 @@ Feature: Quotes Management
         And I add Parent details
             | Field         | Value            |
             | Full Name     | POSO Test Parent |
-            | Date of Birth | 18-11-1960       |
+            | Date of Birth | 1960-11-18       |
             | Relationship  | Parent           |
             | Cover Option  | Parent P15000    |
 
@@ -165,7 +165,7 @@ Feature: Quotes Management
         And I add Extended Family details
             | Field         | Value                  |
             | Full Name     | POSO Test Cousin       |
-            | Date of Birth | 18-11-1995             |
+            | Date of Birth | 1995-11-18             |
             | Relationship  | Cousin                 |
             | Cover Option  | Extended Family P10000 |
 
